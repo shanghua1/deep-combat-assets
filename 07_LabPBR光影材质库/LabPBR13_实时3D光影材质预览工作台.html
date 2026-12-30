@@ -12,7 +12,7 @@
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
       <div>
         <h1 class="text-base sm:text-lg font-semibold tracking-tight">《深度作战 · Deep Combat》LabPBR 1.3 实时光影材质预览台</h1>
-        <p class="text-xs text-[var(--muted-foreground)]">原生 WebGL LabPBR 1.3 物理着色器 · 6 大系列 36 款无缝材质 · 支持拖拽旋转 / 滚轮缩放 / 通道拆解 / 一键导出三联贴图</p>
+        <p class="text-xs text-[var(--muted-foreground)]">原生 WebGL LabPBR 1.3 物理着色器 · 12 大系列 72 款无缝材质 · 支持拖拽旋转 / 滚轮缩放 / 通道拆解 / 一键导出三联贴图</p>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 text-xs">
         <button id="btnExportAll" class="px-2.5 py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition">
@@ -178,12 +178,18 @@
 // 1. 36 Deep Combat Flagship LabPBR 1.3 Materials Registry
 // =============================================================================
 const CATEGORIES = [
-  { key: "cer", title: "01 陶瓷与烤瓷 (6)" },
+  { key: "cer", title: "01 陶瓷与烤瓷 I (6)" },
   { key: "gld", title: "02 黄金与贵金属 (6)" },
   { key: "mtl", title: "03 工业与战术金属 (6)" },
   { key: "gem", title: "04 宝石玉石与晶体 (6)" },
-  { key: "arc1", title: "05 研究所建筑·地墙 (6)" },
-  { key: "arc2", title: "06 研究所建筑·玻璃灯板 (6)" }
+  { key: "arc1", title: "05 研究所·地墙 I (6)" },
+  { key: "arc2", title: "06 研究所·玻璃灯板 (6)" },
+  { key: "gem2", title: "07 奢华玉石母贝矿物 (6)" },
+  { key: "mtl2", title: "08 大马士革与武器镀层 (6)" },
+  { key: "cer2", title: "09 景泰蓝骨瓷与特种瓷 (6)" },
+  { key: "arc3", title: "10 研究所·石材木饰幕墙 (6)" },
+  { key: "arc4", title: "11 研究所·长虹玻璃冷冻屏 (6)" },
+  { key: "spc", title: "12 藏品丝绒医用玻璃底座 (6)" }
 ];
 
 const MATERIALS = [
@@ -233,7 +239,55 @@ const MATERIALS = [
   { cat:"arc2", id:"arc_09_wiremesh_safety_glass", code:"ARC-09", zh:"防爆菱形钢丝网夹层观察窗玻璃", pattern:"glass_wire", col:[210,234,240], col2:[196,202,210], r:250, g:11, g2:230, b:0, a:255, alpha:80, bump:0.8, desc:"气闸门防爆观察窗：高透钢化玻璃内部封入45°精密不锈钢菱形防爆金属丝网(玻璃G:11 + 金属丝G:230不透明)。" },
   { cat:"arc2", id:"arc_10_prismatic_5500k_led_panel", code:"ARC-10", zh:"研究所无影 5500K 微棱镜平板灯", pattern:"led_prism", col:[248,252,255], col2:[210,215,222], r:226, g:12, g2:232, b:110, a:228, alpha:255, bump:1.15, desc:"真实LabPBR自发光洁净室平板灯！微金字塔光学扩散棱镜法线 + 均匀5500K日光白自发光(A:228，铝外框A:255不发光)。" },
   { cat:"arc2", id:"arc_11_stainless_threshold_plate", code:"ARC-11", zh:"实验室防滑一字凸筋不锈钢踏板", pattern:"steel_bars", col:[196,202,210], col2:[224,230,238], r:198, r2:220, g:230, b:0, a:255, alpha:255, bump:1.25, desc:"现代洁净气闸门槛检修踏板：干净明亮的316L拉丝不锈钢配精密一字微凸防滑亮筋(告别生锈老工厂铁板！)。" },
-  { cat:"arc2", id:"arc_12_3k_twill_carbon_clearcoat", code:"ARC-12", zh:"3K 斜纹碳纤维清漆复合护板", pattern:"carbon_twill", col:[34,36,42], col2:[62,66,74], r:228, g:15, b:0, a:255, alpha:255, bump:1.2, desc:"唯一精选复合护甲/精密仪器外壳材质：立体2×2斜纹3K碳纤编织法线 + 高光透明环氧树脂清漆层(R:228, G:15)。" }
+  { cat:"arc2", id:"arc_12_3k_twill_carbon_clearcoat", code:"ARC-12", zh:"3K 斜纹碳纤维清漆复合护板", pattern:"carbon_twill", col:[34,36,42], col2:[62,66,74], r:228, g:15, b:0, a:255, alpha:255, bump:1.2, desc:"唯一精选复合护甲/精密仪器外壳材质：立体2×2斜纹3K碳纤编织法线 + 高光透明环氧树脂清漆层(R:228, G:15)。" },
+
+  // 07 Luxury Jade, Nacre & Exotic Minerals (Nano Banana 3 Expansion)
+  { cat:"gem2", id:"gem_07_imperial_glassy_jadeite", code:"GEM-07", zh:"老坑玻璃种帝王绿翡翠", pattern:"jade_cotton", col:[14,162,84], col2:[36,204,112], r:244, g:16, b:248, a:255, alpha:255, bump:0.55, desc:"顶级无切面蛋面/方块玻璃种满绿翡翠：强油脂玻璃光泽(R:244, G:16)与极深浓绿次表面透光(SSS B:248)。" },
+  { cat:"gem2", id:"gem_08_mutton_fat_white_jade", code:"GEM-08", zh:"和田羊脂白玉温润脂光", pattern:"micro_bead", col:[241,239,229], col2:[228,225,214], r:196, g:15, b:238, a:255, alpha:255, bump:0.6, desc:"国风大金玉佩/玉玺材质：半哑凝脂油润感(R:196，绝非廉价亮塑料)配极高暖白玉透光(B:238)。" },
+  { cat:"gem2", id:"gem_09_abalone_mother_of_pearl", code:"GEM-09", zh:"深海鲍贝虹彩珍珠母贝镶嵌", pattern:"nacre", col:[196,218,228], col2:[232,182,216], r:238, g:18, b:175, a:255, alpha:255, bump:0.75, desc:"典藏手枪握把与礼盒镶嵌：粉青紫薄膜干涉珠光云纹(R:238, G:18, B:175)。" },
+  { cat:"gem2", id:"gem_10_lapis_lazuli_pyrite", code:"GEM-10", zh:"阿富汗帝王青金石嵌黄铁矿", pattern:"granite_gold", col:[26,56,178], col2:[228,192,96], r:212, r2:232, g:15, g2:231, b:45, a:255, alpha:255, bump:0.85, desc:"神秘学大金基底：浓郁群青青金石(R:212/G:15)星点镶嵌闪耀黄铁矿真金属金星(G:231)。" },
+  { cat:"gem2", id:"gem_11_baltic_golden_amber", code:"GEM-11", zh:"波罗的海太阳花爆花金珀", pattern:"crackle", col:[218,126,22], col2:[252,196,68], r:246, g:14, b:236, a:255, alpha:255, bump:0.6, desc:"通透暖蜂蜜金琥珀树脂宝石(R:246, G:14)，内部悬浮太阳花金亮晶裂片(SSS B:236)。" },
+  { cat:"gem2", id:"gem_12_rainbow_black_obsidian", code:"GEM-12", zh:"彩虹眼火山玻璃黑曜石", pattern:"obsidian_eye", col:[22,24,30], col2:[64,46,88], r:250, g:14, b:72, a:255, alpha:255, bump:0.65, desc:"极锐贝壳状断口火山玻璃高光(R:250, G:14)，掠射光下隐现同心紫翠彩虹眼晕。" },
+
+  // 08 Weapon Coatings, Damascus & Precision Metals
+  { cat:"mtl2", id:"mtl_07_twist_damascus_steel", code:"MTL-07", zh:"酸洗扭转瑞粉大马士革花纹钢", pattern:"damascus", col:[198,202,210], col2:[74,78,86], r:226, r2:146, g:230, b:0, a:255, alpha:255, bump:1.15, desc:"典藏近战刀刃与定制滑套：折叠锻造高镍亮钢层(R:226)与酸蚀微凹暗碳钢层(R:146)交替起伏(G:230)。" },
+  { cat:"mtl2", id:"mtl_08_pvd_tin_gold_coating", code:"MTL-08", zh:"PVD 氮化钛(TiN)香槟金枪机镀层", pattern:"brush_h", col:[238,206,118], col2:[216,184,98], r:234, g:231, b:0, a:255, alpha:255, bump:0.75, desc:"竞技改装枪管/枪机超硬耐磨氮化钛镀层，比24K足金更冷冽硬朗(R:234, G:231)。" },
+  { cat:"mtl2", id:"mtl_09_dlc_satin_black_pvd", code:"MTL-09", zh:"DLC 类金刚石碳黑丝缎战术镀层", pattern:"brush_h", col:[38,41,47], col2:[58,62,70], r:184, g:230, b:0, a:255, alpha:255, bump:0.8, desc:"FX特勤定制枪械滑套与战术表壳：极致深邃丝滑石墨黑真金属PVD镀层(R:184, G:230)。" },
+  { cat:"mtl2", id:"mtl_10_fde_coyote_cerakote", code:"MTL-10", zh:"军规沙黄 Cerakote 枪械陶瓷涂层", pattern:"wall_panel", col:[169,143,110], col2:[128,106,80], r:116, g:14, b:22, a:255, alpha:255, bump:0.95, desc:"军规枪械机匣聚合物-陶瓷复合喷涂烤漆(#A98F6E)：低反光耐磨微砂哑光(R:116, G:14)。" },
+  { cat:"mtl2", id:"mtl_11_diamond_knurled_chrome", code:"MTL-11", zh:"精密菱形滚花防滑硬铬旋钮钢", pattern:"knurl", col:[214,219,226], col2:[164,170,178], r:232, g:233, b:0, a:255, alpha:255, bump:1.5, desc:"光学瞄具旋钮与保险柜密码盘：立体金字塔防滑菱形滚花法线 + 冷亮硬铬真金属(R:232, G:233 铬HCM)。" },
+  { cat:"mtl2", id:"mtl_12_crimson_anodized_alu", code:"MTL-12", zh:"阳极氧化绯红 CNC 快拆战术铝", pattern:"cobalt_cnc", col:[198,28,52], col2:[224,228,235], r:198, g:255, g2:232, b:0, a:255, alpha:255, bump:0.9, desc:"急救箱快拆拉环/气闸门紧急解锁扳手/竞技扳机：高饱和绯红阳极氧化7075铝(G:255)配银亮CNC倒角边。" },
+
+  // 09 Advanced Ceramics, Cloisonné & Bone China
+  { cat:"cer2", id:"cer_07_fx_glacier_contour_porcelain", code:"CER-07", zh:"FX 冰川蓝白双拼等高线硬烤瓷", pattern:"split_contour", col:[244,246,249], col2:[182,206,228], r:242, g:14, b:92, a:255, alpha:255, bump:0.85, desc:"终末地/AS-R6冷调工业美学：纯白硬烤瓷与冰川浅蓝烤瓷精密拼色接缝 + 极细暗刻等高线釉纹(R:242, G:14)。" },
+  { cat:"cer2", id:"cer_08_cloisonne_enamel_porcelain", code:"CER-08", zh:"皇家景泰蓝掐丝金线珐琅彩瓷", pattern:"cloisonne", col:[22,68,184], col2:[246,198,82], r:244, g:15, g2:231, b:115, a:255, alpha:255, bump:1.05, desc:"高价值艺术大金：凸起24K掐丝金线(G:231)分隔浓郁宝石蓝与松石绿烧结玻璃珐琅釉(R:244, B:115)。" },
+  { cat:"cer2", id:"cer_09_silicon_nitride_ceramic", code:"CER-09", zh:"航空氮化硅(Si3N4)深灰镜面结构瓷", pattern:"mirror_bevel", col:[62,65,70], col2:[46,48,54], r:226, g:26, b:20, a:255, alpha:255, bump:0.65, desc:"超硬低温涡轮轴承陶瓷：虽为非金属，但因高折射率(IOR~2.0 => G:26)呈现冷冽凌厉深灰镜面光泽！" },
+  { cat:"cer2", id:"cer_10_translucent_bone_china", code:"CER-10", zh:"高透光超薄胎奶油骨瓷", pattern:"seam_glaze", col:[250,245,234], col2:[232,225,210], r:240, g:14, b:182, a:255, alpha:255, bump:0.7, desc:"超薄胎骨瓷器皿：在背光与斜射光下呈现温暖柔润的奶油玉石级透光感(SSS B:182)。" },
+  { cat:"cer2", id:"cer_11_tenmoku_oilspot_glaze", code:"CER-11", zh:"曜变建盏铁胎银蓝结晶黑釉瓷", pattern:"terrazzo", col:[20,21,26], col2:[142,168,214], r:244, r2:224, g:15, g2:255, b:48, a:255, alpha:255, bump:0.7, desc:"大金古董茶盏：深黑镜面铁釉(R:244/G:15)自然析出闪烁银蓝金虹彩的金属结晶油滴星斑(G:255)。" },
+  { cat:"cer2", id:"cer_12_lab_ceramic_benchtop", code:"CER-12", zh:"研究所耐酸碱厚釉白瓷实验台面", pattern:"lab_slab", col:[243,245,248], col2:[226,230,235], r:236, g:14, g2:14, b:68, a:255, alpha:255, bump:0.75, desc:"研究所化学湿法实验台专用超厚防腐蚀白瓷台面，带防溢微凸圆角挡水边沿。" },
+
+  // 10 Institute Architecture III (Marble, Wood & Facades)
+  { cat:"arc3", id:"arc_13_calacatta_white_marble", code:"ARC-13", zh:"大堂卡拉拉鱼肚白抛光大理石", pattern:"marble", col:[245,246,248], col2:[196,198,204], r:234, g:14, b:108, a:255, alpha:255, bump:0.6, desc:"研究所行政大堂与雕像基座：洁白透亮大理石晶体配优雅浅灰微金天然流云石纹(R:234, SSS B:108)。" },
+  { cat:"arc3", id:"arc_14_arctic_light_microcement", code:"ARC-14", zh:"极地浅灰微水泥无缝现代墙地面", pattern:"micro_bead", col:[228,230,233], col2:[208,212,216], r:142, g:11, b:28, a:255, alpha:255, bump:0.8, desc:"极简明亮展厅/走廊墙地面：手工镘刀收光云雾丝绒微水泥质感(R:142, G:11)。" },
+  { cat:"arc3", id:"arc_15_white_ash_wood_slats", code:"ARC-15", zh:"北欧浅白蜡木声学格栅饰面墙板", pattern:"wood_slats", col:[226,210,184], col2:[52,55,60], r:178, r2:42, g:12, b:32, a:255, alpha:255, bump:1.35, desc:"研究所会议室与休息区温暖点缀：清漆浅白蜡木竖向格栅条(R:178)配深灰吸音毛毡底槽(高AO)。" },
+  { cat:"arc3", id:"arc_16_pvdf_silver_white_facade", code:"ARC-16", zh:"外立面氟碳珠光银白铝单板幕墙", pattern:"wall_panel", col:[232,235,240], col2:[124,130,138], r:188, g:18, b:0, a:255, alpha:255, bump:0.95, desc:"研究所建筑外墙大板模块：含细微云母铝粉珠光的氟碳银白幕墙板(R:188, G:18)配精密十字胶缝。" },
+  { cat:"arc3", id:"arc_17_airflow_raised_floor", code:"ARC-17", zh:"超净间架空层流穿孔通风地板", pattern:"perf_panel", col:[239,241,245], col2:[48,52,58], r:196, r2:36, g:13, b:14, a:255, alpha:255, bump:1.25, desc:"主机房与超净实验室架空通风地板：高耐磨防静电白板配阵列冷气层流通风孔与银铝包边。" },
+  { cat:"arc3", id:"arc_18_faraday_honeycomb_shield", code:"ARC-18", zh:"电磁屏蔽室蜂窝波导不锈钢墙板", pattern:"hex_grid", col:[204,208,214], col2:[62,66,74], r:204, g:230, b:0, a:255, alpha:255, bump:1.35, desc:"核心AI机房电磁屏蔽墙：亮银316L拉丝钢与精密六角蜂窝电磁波导通风金属阵列(G:230)。" },
+
+  // 11 Institute Architecture IV (Specialty Glass, Cryo & Displays)
+  { cat:"arc4", id:"arc_19_fluted_reeded_glass_pane", code:"ARC-19", zh:"竖向长虹压花透光隔断玻璃板", pattern:"glass_reeded", col:[216,238,244], col2:[206,212,218], r:248, g:12, g2:232, b:95, a:255, alpha:94, bump:1.45, desc:"现代研究所办公区网红长虹玻璃板(1×1×0.1m)：密集竖向半圆柱凹槽法线将背景折射为高级竖条光影(Alpha:94)。" },
+  { cat:"arc4", id:"arc_20_lead_amber_radiation_glass", code:"ARC-20", zh:"防辐射高铅香槟琥珀厚观察窗玻璃", pattern:"glass_clear", col:[238,204,132], col2:[170,176,184], r:252, g:24, g2:230, b:0, a:255, alpha:96, bump:0.8, desc:"高危实验舱防辐射铅玻璃观察窗：微暖香槟琥珀色 + 超高铅玻璃折射率(G:24 => F0~9.4%！)与厚重钢框。" },
+  { cat:"arc4", id:"arc_21_oneway_solar_mirror_glass", code:"ARC-21", zh:"单向透视银蓝镀膜镜面幕墙玻璃", pattern:"glass_clear", col:[170,198,220], col2:[194,200,208], r:252, g:96, g2:232, b:0, a:255, alpha:142, bump:0.75, desc:"研究所外立面与观察室单向透视镀膜玻璃板：G:96赋予高达38%的正面银蓝天光镜面反射，同时保留半透视感！" },
+  { cat:"arc4", id:"arc_22_cryo_frost_brushed_steel", code:"ARC-22", zh:"超低温冷冻舱凝霜结冰拉丝钢", pattern:"cryo_frost", col:[196,202,210], col2:[232,244,255], r:206, r2:136, g:230, g2:11, b:0, a:255, alpha:255, bump:1.15, desc:"冷冻实验室/AS-R6内壁：冷冽拉丝不锈钢(G:230)边缘凝结白霜与晶莹冰晶(冰霜区G:11, SSS B:212)！" },
+  { cat:"arc4", id:"arc_23_holographic_cyan_oled", code:"ARC-23", zh:"研究所全息冰青导视 OLED 自发光屏", pattern:"oled_hud", col:[14,26,44], col2:[165,244,255], r:246, g:13, g2:232, b:0, a:220, alpha:255, bump:0.7, desc:"可编辑吊顶导视牌与实验终端：深蓝高反防眩玻璃屏底(A:255)浮现锐利冰青全息网格与数据条(A:220自发光)！" },
+  { cat:"arc4", id:"arc_24_exit_emerald_edgelit_sign", code:"ARC-24", zh:"安全出口翠绿导光亚克力自发光牌", pattern:"exit_sign", col:[22,136,78], col2:[168,255,196], r:246, g:13, g2:232, b:165, a:232, alpha:255, bump:0.85, desc:"安全出口导光灯牌：晶莹翠绿亚克力导光板配激光刻蚀高亮自发光导向箭头(A:232)。" },
+
+  // 12 Velvet, Medical Glass & Plinth Accents
+  { cat:"spc", id:"spc_01_midnight_blue_velvet", code:"SPC-01", zh:"皇家深海蓝丝绒珠宝首饰盒内衬", pattern:"micro_bead", col:[20,32,68], col2:[34,52,102], r:44, g:8, b:62, a:255, alpha:255, bump:1.2, desc:"红宝石袖扣与大金首饰盒内衬：微纤维吸光深蓝丝绒(R:44, G:8, B:62)，掠射角呈现柔和绒毛边缘光泽。" },
+  { cat:"spc", id:"spc_02_borosilicate_syringe_glass", code:"SPC-02", zh:"高硼硅透明医用注射器刻度玻璃", pattern:"syringe_glass", col:[224,238,244], col2:[248,250,255], r:253, g:12, b:0, a:255, alpha:58, bump:0.65, desc:"医疗针管与安瓿药瓶专用：超净高透高硼硅薄玻璃(Alpha:58, R:253, G:12)配无菌白毫升刻度线。" },
+  { cat:"spc", id:"spc_03_blister_pack_alu_foil", code:"SPC-03", zh:"药品铝塑泡罩细菱格压纹纯铝箔", pattern:"knurl", col:[206,210,216], col2:[178,182,190], r:196, g:232, b:0, a:255, alpha:255, bump:1.05, desc:"复方止痛片(Analgin-6)背板同款：细密菱格热封压纹纯铝箔金属反光(R:196, G:232 铝HCM)。" },
+  { cat:"spc", id:"spc_04_piano_lacquer_burl_walnut", code:"SPC-04", zh:"胡桃木树瘤钢琴镜面烤漆收藏底座", pattern:"burl_wood", col:[82,46,24], col2:[148,88,44], r:240, g:14, b:48, a:255, alpha:255, bump:0.5, desc:"六分仪/怀表/黄金猫猫实木展示底座：深邃胡桃木树瘤纹理封在镜面透明钢琴烤漆层之下(R:240, G:14)。" },
+  { cat:"spc", id:"spc_05_black_galaxy_gold_granite", code:"SPC-05", zh:"黑金沙古铜云母抛光花岗岩底座", pattern:"granite_gold", col:[24,26,30], col2:[212,166,92], r:234, r2:244, g:14, g2:231, b:0, a:255, alpha:255, bump:0.65, desc:"Codex创始人桌牌(RI-01)石材底座：镜面纯黑花岗岩(R:234/G:14)闪烁天然古铜金辉石微晶(G:231)。" },
+  { cat:"spc", id:"spc_06_fluorosilicone_cryo_gasket", code:"SPC-06", zh:"航空氟硅胶超低温防水密封垫圈", pattern:"steel_bars", col:[36,88,168], col2:[52,108,192], r:118, r2:128, g:11, b:96, a:255, alpha:255, bump:1.0, desc:"特勤冷冻安全箱防水O型密封条与减震垫：柔韧半哑氟硅橡胶质感(R:118, G:11, 橡胶边缘柔化SSS B:96)。" }
 ];
 
 const VIEW_MODES = [
@@ -615,11 +669,156 @@ function synthesizeLabPBR(mat, overrides = null) {
           sr = (warp ? rBase + 5 : rBase - 8) + 8 * arch;
           break;
         }
+        case "nacre": {
+          const ph = (0.5 + 0.5 * Math.sin((u * 3 + 0.35 * n1) * Math.PI * 2)) * Math.PI * 3;
+          h = 0.8 * bevel + 0.14 * Math.sin(ph) * 0.5 + 0.05 * n2;
+          cr = 196 + 44 * Math.sin(ph);
+          cg = 216 + 32 * Math.sin(ph + 2.1);
+          cb = 228 + 26 * Math.sin(ph + 4.2);
+          sr = rBase + 8 * Math.sin(ph);
+          break;
+        }
+        case "granite_gold": {
+          const sp = vnoise(u, v, 64, 517) > 0.85 ? 1 : 0;
+          h = 0.86 * bevel + 0.08 * n2 + 0.04 * sp;
+          if (sp) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sr = mat.r2 || 236; sg = mat.g2 || 231; }
+          else { const d = (n1 - 0.5) * 18; cr += d; cg += d; cb += d; }
+          break;
+        }
+        case "obsidian_eye": {
+          const dx = Math.min(Math.abs(u - 0.5), 1 - Math.abs(u - 0.5));
+          const dy = Math.min(Math.abs(v - 0.5), 1 - Math.abs(v - 0.5));
+          const sh = Math.sin((Math.sqrt(dx * dx * 1.4 + dy * dy * 0.8) + 0.05 * n1) * Math.PI * 14);
+          h = 0.9 * bevel + 0.05 * sh;
+          cr = 22 + 18 * Math.max(0, sh); cg = 24 + 22 * Math.max(0, -sh); cb = 30 + 26 * Math.abs(sh);
+          break;
+        }
+        case "damascus": {
+          const wu = u + 0.14 * Math.sin(v * Math.PI * 4) + 0.08 * n1;
+          const wv = v + 0.14 * Math.cos(u * Math.PI * 4);
+          const dm = 0.5 + 0.5 * Math.sin((wu * 6 + wv * 4 + 1.7 * n1) * Math.PI * 2);
+          const br = dm > 0.48 ? Math.min(1, (dm - 0.42) / 0.16) : 0;
+          h = 0.66 * bevel + 0.26 * br + 0.06 * brushH;
+          cr = mat.col2[0] * (1 - br) + mat.col[0] * br;
+          cg = mat.col2[1] * (1 - br) + mat.col[1] * br;
+          cb = mat.col2[2] * (1 - br) + mat.col[2] * br;
+          sr = (mat.r2 || 146) * (1 - br) + rBase * br;
+          break;
+        }
+        case "knurl": {
+          const kp = Math.abs(Math.sin((u + v) * Math.PI * 24)) * Math.abs(Math.sin((u - v) * Math.PI * 24));
+          h = 0.46 + 0.50 * kp;
+          cr = mat.col2[0] + (mat.col[0] - mat.col2[0]) * kp;
+          cg = mat.col2[1] + (mat.col[1] - mat.col2[1]) * kp;
+          cb = mat.col2[2] + (mat.col[2] - mat.col2[2]) * kp;
+          sr = rBase - 18 * (1 - kp);
+          break;
+        }
+        case "split_contour": {
+          const sv = u + 0.18 * Math.sin(v * Math.PI * 2);
+          const z = sv > 0.52 ? 1 : 0;
+          const sm = Math.abs(sv - 0.52) < 0.01 ? 1 : 0;
+          const ct = Math.abs(((n1 * 12) % 1) - 0.5) < 0.065 ? 1 : 0;
+          h = 0.88 * bevel - 0.2 * sm - 0.04 * ct;
+          if (sm) { cr = 132; cg = 144; cb = 160; sr = 165; }
+          else if (z) { cr = mat.col2[0] - 14 * ct; cg = mat.col2[1] - 12 * ct; cb = mat.col2[2] - 10 * ct; }
+          else { cr = mat.col[0] - 14 * ct; cg = mat.col[1] - 12 * ct; cb = mat.col[2] - 10 * ct; }
+          break;
+        }
+        case "cloisonne": {
+          let f1 = 9, f2 = 9, cid = 0;
+          for (let k = 0; k < vPts.length; k++) {
+            let du = Math.abs(u - vPts[k][0]), dv = Math.abs(v - vPts[k][1]);
+            if (du > 0.5) du = 1 - du; if (dv > 0.5) dv = 1 - dv;
+            const d = Math.sqrt(du * du + dv * dv);
+            if (d < f1) { f2 = f1; f1 = d; cid = vPts[k][2]; } else if (d < f2) f2 = d;
+          }
+          const gw = (f2 - f1) < 0.018 ? 1 : 0;
+          h = 0.78 + 0.18 * gw + 0.04 * n2;
+          if (gw) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sg = mat.g2 || 231; sr = 228; sb = 0; }
+          else if (cid > 0.55) { cr = 24; cg = 168; cb = 162; }
+          break;
+        }
+        case "marble": {
+          const mv = Math.abs(Math.sin((u + v + 0.55 * n1) * Math.PI * 2));
+          const vm = Math.exp(-Math.pow(mv / 0.09, 2));
+          h = 0.88 * bevel - 0.04 * vm;
+          cr = mat.col[0] * (1 - vm) + mat.col2[0] * vm;
+          cg = mat.col[1] * (1 - vm) + mat.col2[1] * vm;
+          cb = mat.col[2] * (1 - vm) + mat.col2[2] * vm;
+          sr = rBase - 12 * vm + (n2 - 0.5) * 6;
+          break;
+        }
+        case "wood_slats": {
+          const sx = (u * 8) % 1;
+          const sl = sx > 0.14 && sx < 0.86;
+          const wg = 0.5 + 0.5 * Math.sin((u * 48 + 0.8 * brushV) * Math.PI * 2);
+          h = sl ? 0.88 + 0.08 * wg : 0.22;
+          if (sl) { const d = (wg - 0.5) * 18; cr += d; cg += d * 0.9; cb += d * 0.8; }
+          else { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sr = mat.r2 || 42; }
+          break;
+        }
+        case "glass_reeded": {
+          const fr = seam < 0.034 ? 1 : 0;
+          const rx = ((u * 20) % 1) * 2 - 1;
+          const rib = Math.sqrt(Math.max(0, 1 - rx * rx));
+          if (fr) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; ca = 255; h = 0.96; sr = 202; sg = 232; sb = 0; }
+          else { h = 0.52 + 0.38 * rib; ca = mat.alpha + Math.round(24 * (1 - rib)); sr = rBase - 8 * (1 - rib); }
+          break;
+        }
+        case "cryo_frost": {
+          const ff = Math.max(0, Math.min(1, ((1 - Math.min(1, seam / 0.28)) * 0.65 + 0.6 * n1 - 0.45) * 2.8));
+          h = 0.72 * bevel + 0.14 * brushV * (1 - ff) + 0.24 * ff;
+          cr = (cr + (brushV - 0.5) * 18) * (1 - ff) + mat.col2[0] * ff;
+          cg = (cg + (brushV - 0.5) * 18) * (1 - ff) + mat.col2[1] * ff;
+          cb = (cb + (brushV - 0.5) * 18) * (1 - ff) + mat.col2[2] * ff;
+          sr = rBase * (1 - ff) + (mat.r2 || 136) * ff;
+          sg = ff > 0.45 ? (mat.g2 || 11) : gBase;
+          sb = ff > 0.45 ? 212 : 0;
+          break;
+        }
+        case "oled_hud":
+        case "exit_sign": {
+          const fr = seam < 0.036 ? 1 : 0;
+          let glw = 0;
+          if (mat.pattern === "oled_hud") {
+            const gr = (Math.abs(((u * 8) % 1) - 0.5) > 0.46 || Math.abs(((v * 8) % 1) - 0.5) > 0.46) && seam > 0.05;
+            const bar = (Math.abs(v - 0.5) < 0.032 && u > 0.16 && u < 0.84) || (Math.abs(v - 0.34) < 0.015 && u > 0.24 && u < 0.68);
+            glw = bar ? 1 : (gr ? 0.48 : 0);
+          } else {
+            const chv = Math.abs((u - 0.5) + Math.abs(v - 0.5) * 0.75) < 0.075 && seam > 0.08;
+            const bd = seam > 0.055 && seam < 0.082;
+            glw = (chv || bd) ? 1 : 0.35;
+          }
+          if (fr) { cr = 202; cg = 208; cb = 216; h = 0.94; sr = 200; sg = 232; sa = 255; sb = 0; }
+          else {
+            h = 0.82 + 0.04 * glw;
+            cr = cr * (1 - glw) + mat.col2[0] * glw;
+            cg = cg * (1 - glw) + mat.col2[1] * glw;
+            cb = cb * (1 - glw) + mat.col2[2] * glw;
+            sa = glw > 0.2 ? Math.max(20, Math.min(248, Math.round(aBase * glw))) : 255;
+          }
+          break;
+        }
+        case "syringe_glass": {
+          const tk = (Math.abs(u - 0.48) < 0.055 && ((v * 20) % 1) < 0.09 && v > 0.15 && v < 0.85) ? 1 : 0;
+          h = 0.8 + 0.04 * tk;
+          if (tk) { cr = 248; cg = 250; cb = 255; ca = 235; sr = 165; }
+          break;
+        }
+        case "burl_wood": {
+          const bw = 0.5 + 0.5 * Math.sin(fbm(u + 0.2 * n1, v, 5, 3, 601) * Math.PI * 10);
+          h = 0.9 * bevel + 0.03 * n1;
+          cr = mat.col[0] + (mat.col2[0] - mat.col[0]) * bw;
+          cg = mat.col[1] + (mat.col2[1] - mat.col[1]) * bw;
+          cb = mat.col[2] + (mat.col2[2] - mat.col[2]) * bw;
+          break;
+        }
       }
 
-      if (overrides && overrides.a < 255 && mat.pattern !== "emissive_vein" && mat.pattern !== "led_prism") {
+      if (overrides && overrides.a < 255 && !["emissive_vein","led_prism","oled_hud","exit_sign"].includes(mat.pattern)) {
         sa = overrides.a;
-      } else if (overrides && (mat.pattern === "emissive_vein" || mat.pattern === "led_prism") && sa < 255) {
+      } else if (overrides && ["emissive_vein","led_prism","oled_hud","exit_sign"].includes(mat.pattern) && sa < 255) {
         sa = overrides.a;
       }
 
@@ -1102,7 +1301,7 @@ function refreshMaterial(useSliders = false) {
     if (activeMat.alpha < 255) {
       document.getElementById("meshSelect").value = "pane";
       document.getElementById("envSelect").value = "1";
-    } else if (activeMat.cat === "arc1") {
+    } else if (activeMat.cat === "arc1" || activeMat.cat === "arc3") {
       document.getElementById("envSelect").value = "1";
     }
   }
