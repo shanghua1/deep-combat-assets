@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>深度作战 · LabPBR 1.3 实时 3D 光影材质工作台</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-3 sm:p-4 m-0 select-none">
+  <div class="max-w-7xl mx-auto space-y-3">
+    <!-- Top Header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-base sm:text-lg font-semibold tracking-tight">《深度作战 · Deep Combat》LabPBR 1.3 实时光影材质预览台</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">原生 WebGL LabPBR 1.3 物理着色器 · 6 大系列 36 款无缝材质 · 支持拖拽旋转 / 滚轮缩放 / 通道拆解 / 一键导出三联贴图</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button id="btnExportAll" class="px-2.5 py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition">
+          导出当前三联贴图 (.png / _n / _s)
+        </button>
+        <button id="btnResetParams" class="px-2.5 py-1.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 transition">
+          重置参数
+        </button>
+      </div>
+    </div>
+
+    <!-- Category Tabs -->
+    <div id="categoryTabs" class="flex gap-1.5 overflow-x-auto whitespace-nowrap pb-1 text-xs"></div>
+
+    <!-- Main Responsive Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <!-- Left: Material Selector List -->
+      <div class="lg:col-span-3 bg-[var(--card)] border border-[var(--border)] rounded-lg p-2.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] px-1">
+          <span>当前系列材质（点击切换）</span>
+          <span id="catCountBadge" class="font-mono">6 款</span>
+        </div>
+        <div id="materialList" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5"></div>
+      </div>
+
+      <!-- Center: Live WebGL 3D Viewport -->
+      <div class="lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-lg p-2.5 flex flex-col gap-2.5">
+        <!-- Viewport Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[var(--muted-foreground)]">模型:</span>
+            <select id="meshSelect" class="bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1 text-xs">
+              <option value="dual">材质球 + MC倒角方块 (双试样)</option>
+              <option value="sphere">标准光影校准球 (Sphere)</option>
+              <option value="cube">MC 微倒角方块 (1×1 Block)</option>
+              <option value="cat">黄金猫猫方块头雕 (Voxel Cat)</option>
+              <option value="pane">研究所超薄玻璃板/大板 (1×1×0.1)</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[var(--muted-foreground)]">光影环境:</span>
+            <select id="envSelect" class="bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1 text-xs">
+              <option value="0">暗室金库棚拍 HDRI (珠宝/金属校准)</option>
+              <option value="1">研究所 5500K 透亮天光 (建筑校准)</option>
+              <option value="2">Photon 黄金时刻斜阳 (暖阳高反差)</option>
+              <option value="3">极夜冷冻实验舱 (测试自发光/冷光)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Debug Channel Strip -->
+        <div id="viewModeBar" class="flex gap-1 overflow-x-auto whitespace-nowrap text-xs pb-0.5"></div>
+
+        <!-- WebGL Canvas Container -->
+        <div class="relative w-full rounded-md overflow-hidden border border-[var(--border)]" style="height: 360px;">
+          <canvas id="glCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div class="absolute left-2.5 bottom-2 pointer-events-none text-xs font-mono px-2 py-1 rounded bg-black/60 text-white/90">
+            <span id="hudTitle">GLD-02 · 24K 丝缎单向拉丝纯金</span>
+          </div>
+          <div class="absolute right-2.5 bottom-2 pointer-events-none text-xs px-2 py-0.5 rounded bg-black/50 text-white/75">
+            左键拖拽旋转 · 滚轮缩放
+          </div>
+        </div>
+
+        <!-- 3 Map Preview Thumbnails (Albedo / _n / _s) -->
+        <div class="grid grid-cols-3 gap-2 pt-0.5">
+          <div class="border border-[var(--border)] rounded p-1.5 bg-[var(--background)] flex items-center gap-2">
+            <canvas id="thumbAlb" width="64" height="64" class="w-12 h-12 rounded border border-[var(--border)] shrink-0"></canvas>
+            <div class="min-w-0 text-xs">
+              <div class="font-medium truncate">主贴图 .png</div>
+              <div class="text-[var(--muted-foreground)] truncate">Albedo + Alpha</div>
+            </div>
+          </div>
+          <div class="border border-[var(--border)] rounded p-1.5 bg-[var(--background)] flex items-center gap-2">
+            <canvas id="thumbNrm" width="64" height="64" class="w-12 h-12 rounded border border-[var(--border)] shrink-0"></canvas>
+            <div class="min-w-0 text-xs">
+              <div class="font-medium truncate">法线贴图 _n.png</div>
+              <div class="text-[var(--muted-foreground)] truncate">RG法线 · B:AO · A:高度</div>
+            </div>
+          </div>
+          <div class="border border-[var(--border)] rounded p-1.5 bg-[var(--background)] flex items-center gap-2">
+            <canvas id="thumbSpc" width="64" height="64" class="w-12 h-12 rounded border border-[var(--border)] shrink-0"></canvas>
+            <div class="min-w-0 text-xs">
+              <div class="font-medium truncate">高光贴图 _s.png</div>
+              <div class="text-[var(--muted-foreground)] truncate">R光滑 · G金属F0 · BA</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: LabPBR 1.3 Live Inspector & Tweaker -->
+      <div class="lg:col-span-3 bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 flex flex-col gap-3 text-xs">
+        <div>
+          <div class="font-semibold text-sm" id="infoName">24K 丝缎单向拉丝纯金</div>
+          <div class="font-mono text-[var(--muted-foreground)] mt-0.5" id="infoId">gld_02_24k_satin_brushed_gold</div>
+          <p class="text-[var(--muted-foreground)] mt-1.5 leading-relaxed" id="infoDesc"></p>
+        </div>
+
+        <div class="border-t border-[var(--border)] pt-2.5 space-y-2.5">
+          <div class="font-semibold">LabPBR 1.3 实时通道参数调校</div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-[var(--muted-foreground)]">_s.R 光滑度 (Perceptual Smoothness)</span>
+              <span id="valR" class="font-mono font-semibold">202</span>
+            </div>
+            <input id="sliderR" type="range" min="4" max="254" value="202" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-[var(--muted-foreground)]">_s.G 金属 HCM / 非金属 F0</span>
+              <span id="valG" class="font-mono font-semibold">231 (黄金HCM)</span>
+            </div>
+            <input id="sliderG" type="range" min="4" max="255" value="231" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-[var(--muted-foreground)]">_s.B 孔隙度(0-64) / 次表面SSS(65-255)</span>
+              <span id="valB" class="font-mono font-semibold">0</span>
+            </div>
+            <input id="sliderB" type="range" min="0" max="255" value="0" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-[var(--muted-foreground)]">_s.A 自发光 (255=关闭, 1..254=发光强度)</span>
+              <span id="valA" class="font-mono font-semibold">255 (不发光)</span>
+            </div>
+            <input id="sliderA" type="range" min="1" max="255" value="255" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-[var(--muted-foreground)]">法线凹凸强度 & 主光源方位角</span>
+              <span id="valSun" class="font-mono">35°</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="sliderBump" type="range" min="0" max="250" value="100" title="法线强度" class="w-full accent-[var(--primary)]" />
+              <input id="sliderSun" type="range" min="0" max="360" value="35" title="光源角度" class="w-full accent-[var(--primary)]" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Exact LabPBR Recipe Copy Box -->
+        <div class="border-t border-[var(--border)] pt-2.5 space-y-1.5 mt-auto">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold">LabPBR 1.3 烘焙配方</span>
+            <label class="flex items-center gap-1 text-[var(--muted-foreground)] cursor-pointer">
+              <input id="chkSpin" type="checkbox" checked class="accent-[var(--primary)]" />
+              自动慢旋
+            </label>
+          </div>
+          <pre id="recipeBox" class="p-2 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-xs overflow-x-auto leading-snug"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// =============================================================================
+// 1. 36 Deep Combat Flagship LabPBR 1.3 Materials Registry
+// =============================================================================
+const CATEGORIES = [
+  { key: "cer", title: "01 陶瓷与烤瓷 (6)" },
+  { key: "gld", title: "02 黄金与贵金属 (6)" },
+  { key: "mtl", title: "03 工业与战术金属 (6)" },
+  { key: "gem", title: "04 宝石玉石与晶体 (6)" },
+  { key: "arc1", title: "05 研究所建筑·地墙 (6)" },
+  { key: "arc2", title: "06 研究所建筑·玻璃灯板 (6)" }
+];
+
+const MATERIALS = [
+  // 01 Ceramics
+  { cat:"cer", id:"cer_01_fx_white_porcelain", code:"CER-01", zh:"FX 高光纯白烤瓷", pattern:"seam_glaze", col:[245,245,242], col2:[208,212,218], r:244, g:14, b:98, a:255, alpha:255, bump:0.75, desc:"赛博2077应龙/FX死亡盒子同款硬表面白烤瓷：清漆级高光釉面(R:244) + 温润骨瓷次表面透光(B:98) + 极细精密接缝。" },
+  { cat:"cer", id:"cer_02_fx_obsidian_rosegold", code:"CER-02", zh:"FX 曜石黑嵌玫瑰金烤瓷", pattern:"inlay_circuit", col:[24,26,31], col2:[232,180,145], r:238, g:15, g2:255, b:72, a:255, alpha:255, bump:0.9, desc:"钢琴黑烧结微晶陶瓷基底(R:238/G:15)镶嵌极细18K香槟玫瑰金导流嵌线(G:255有色金属F0)。" },
+  { cat:"cer", id:"cer_03_matte_zirconia", code:"CER-03", zh:"氧化锆哑光防弹陶瓷", pattern:"micro_bead", col:[206,209,213], col2:[182,186,192], r:148, g:20, b:42, a:255, alpha:255, bump:0.95, desc:"微喷砂特种防弹插板/安全箱内胆结构陶瓷：丝滑低漫射雾面(R:148)与高折射率氧化锆F0(G:20)。" },
+  { cat:"cer", id:"cer_04_microhex_alumina", code:"CER-04", zh:"微晶蜂窝氧化铝绝缘瓷", pattern:"hex_grid", col:[238,236,230], col2:[216,214,208], r:196, g:16, b:78, a:255, alpha:255, bump:1.15, desc:"研究所精密设备绝缘陶瓷内衬，带阵列六角微浮雕法线网格与柔和浅SSS。" },
+  { cat:"cer", id:"cer_05_celadon_crackle", code:"CER-05", zh:"秘色青瓷冰裂纹釉", pattern:"crackle", col:[168,198,182], col2:[118,144,132], r:242, g:14, b:134, a:255, alpha:255, bump:0.65, desc:"大金古董收藏品青瓷厚釉：表面如镜面玻璃般光滑(R:242)，釉下隐现冰裂开片与通透玉质感(B:134)。" },
+  { cat:"cer", id:"cer_06_sic_thermal_tile", code:"CER-06", zh:"航天碳化硅烧蚀黑陶瓦", pattern:"thermal_tile", col:[54,57,62], col2:[34,36,40], r:106, g:22, b:34, a:255, alpha:255, bump:1.25, desc:"高能实验舱隔热深炭灰碳化硅烧结陶瓦，带微孔颗粒粗糙感(R:106)与孔隙吸湿响应(B:34)。" },
+
+  // 02 Gold & Precious Metals
+  { cat:"gld", id:"gld_01_24k_mirror_gold", code:"GLD-01", zh:"24K 皇家镜面抛光纯金", pattern:"mirror_bevel", col:[255,212,88], col2:[242,194,72], r:248, g:231, b:0, a:255, alpha:255, bump:0.45, desc:"999.9足金极致镜面抛光(R:248, G:231 LabPBR黄金HCM)，适合大金收藏品高光倒角边与镜面金砖。" },
+  { cat:"gld", id:"gld_02_24k_satin_brushed_gold", code:"GLD-02", zh:"24K 丝缎单向拉丝纯金", pattern:"brush_h", col:[246,198,78], col2:[224,174,60], r:202, g:231, b:0, a:255, alpha:255, bump:0.95, desc:"黄金猫猫(ITEM-06-01)本体标准材质！单向细腻拉丝微划痕赋予平面柔和丝绸金光泽，棱角保留亮金微倒角。" },
+  { cat:"gld", id:"gld_03_cast_bullion_gold", code:"GLD-03", zh:"999.9 浇铸金砖锤纹金", pattern:"bullion", col:[242,190,68], col2:[212,158,48], r:176, g:231, b:0, a:255, alpha:255, bump:1.15, desc:"重型金库浇铸金条表面：保留砂模冷却水波肌理与自然微凹起伏(R:176, G:231)。" },
+  { cat:"gld", id:"gld_04_guilloche_rose_gold", code:"GLD-04", zh:"钟表玑镂机雕 18K 玫瑰金", pattern:"guilloche", col:[240,176,146], col2:[208,144,116], r:224, g:255, b:0, a:255, alpha:255, bump:1.3, desc:"镂空陀飞轮怀表/双面神核心同款：18K暖玫瑰金配精密放射波纹机雕法线(G:255使用主贴图玫瑰金色作为金属F0)。" },
+  { cat:"gld", id:"gld_05_antique_patina_brass", code:"GLD-05", zh:"做旧包浆古董浮雕黄铜", pattern:"patina_relief", col:[76,60,40], col2:[218,176,80], r:88, r2:196, g:12, g2:231, b:24, a:255, alpha:255, bump:1.35, desc:"双层物理对比材质：凹槽沉积哑光深褐氧化包浆(非金属G:12/R:88)，凸起磨损处露出闪亮真黄铜(G:231/R:196)。" },
+  { cat:"gld", id:"gld_06_enig_circuit_gold", code:"GLD-06", zh:"ENIG 沉金工艺微电路金层", pattern:"pcb_gold", col:[15,54,38], col2:[248,202,82], r:186, r2:238, g:13, g2:231, b:0, a:255, alpha:255, bump:1.15, desc:"高价值军规芯片/密钥卡金手指：深翠绿阻焊绝缘漆(G:13)与24K沉金微走线焊盘(G:231)同图分区渲染！" },
+
+  // 03 Industrial & Tactical Metals
+  { cat:"mtl", id:"mtl_01_anodized_silver_alu", code:"MTL-01", zh:"CNC 喷砂本色阳极氧化铝", pattern:"micro_bead", col:[208,212,218], col2:[228,232,238], r:178, g:232, b:0, a:255, alpha:255, bump:0.85, desc:"AS-R6特勤冷冻安全箱银白外框同款：均匀玻璃微珠喷砂阳极氧化铝(R:178, G:232 铝HCM)。" },
+  { cat:"mtl", id:"mtl_02_as_cobalt_anodized_alu", code:"MTL-02", zh:"AS 特勤电光钴蓝阳极氧化铝", pattern:"cobalt_cnc", col:[32,96,214], col2:[218,225,235], r:196, g:255, g2:232, b:0, a:255, alpha:255, bump:0.9, desc:"AS防务标志性电光钴蓝CNC阳极氧化铝锁扣/散热鳍片(G:255有色金属反光 + CNC银亮倒角边G:232)。" },
+  { cat:"mtl", id:"mtl_03_316l_brushed_steel", code:"MTL-03", zh:"316L 医疗级拉丝不锈钢", pattern:"brush_v", col:[198,203,210], col2:[174,180,188], r:206, g:230, b:0, a:255, alpha:255, bump:0.9, desc:"研究所门框、冷冻舱内壁与手术器械同款冷冽线性拉丝不锈钢(R:206, G:230 钢铁HCM)。" },
+  { cat:"mtl", id:"mtl_04_ti64_heat_blued", code:"MTL-04", zh:"TC4 喷砂钛合金热氧化烧色", pattern:"ti_heat", col:[158,156,152], col2:[72,118,216], r:190, g:255, b:0, a:255, alpha:255, bump:0.85, desc:"航空5级钛合金灰钛微砂基底，横跨麦秆金→紫罗兰→电光蓝的高温氧化渐变烧色带(G:255)。" },
+  { cat:"mtl", id:"mtl_05_parkerized_gunmetal", code:"MTL-05", zh:"军规发黑磷化枪钢", pattern:"gunmetal", col:[54,57,62], col2:[198,203,210], r:122, r2:216, g:230, b:0, a:255, alpha:255, bump:1.0, desc:"枪械机匣与重型保险柜钢板：吸油微哑深炭黑锰系磷化层(R:122)配棱角露白银钢微磨损亮边(R:216)。" },
+  { cat:"mtl", id:"mtl_06_cnc_turned_copper", code:"MTL-06", zh:"车削同心圆纹高导纯紫铜", pattern:"lathe_rings", col:[226,126,92], col2:[196,102,72], r:216, g:234, b:0, a:255, alpha:255, bump:1.05, desc:"超导线圈与热交换底座：精密车床同心圆微刀纹纯紫铜(R:216, G:234 紫铜HCM)。" },
+
+  // 04 Gemstones, Jade & Crystals
+  { cat:"gem", id:"gem_01_asscher_emerald", code:"GEM-01", zh:"皇家阿斯彻阶梯方切祖母绿", pattern:"asscher", col:[14,158,88], col2:[6,92,48], r:250, g:16, b:215, a:255, alpha:255, bump:1.45, desc:"黄金猫猫内侧深绿瞳孔同款！正方形阿斯彻阶梯方切几何台面(R:250) + 绿柱石F0(G:16) + 浓郁翠绿内透SSS(B:215)。" },
+  { cat:"gem", id:"gem_02_icy_mint_jadeite", code:"GEM-02", zh:"冰种雾绵浅薄荷白翠玉", pattern:"jade_cotton", col:[176,232,212], col2:[224,248,238], r:236, g:15, b:245, a:255, alpha:255, bump:0.85, desc:"黄金猫猫外侧冰翠眼白同款！温润玻璃至油脂光泽，内部悬浮天然冰绵云雾并具极高玉石次表面透光(B:245)。" },
+  { cat:"gem", id:"gem_03_pigeon_blood_ruby", code:"GEM-03", zh:"鸽血红八角阶梯切面红宝石", pattern:"asscher", col:[208,20,50], col2:[118,8,26], r:252, g:21, b:198, a:255, alpha:255, bump:1.45, desc:"红宝石袖扣大金同款：刚玉级高折射率镜面阶梯切面(G:21 => F0~7.8%)与深绯红火彩内透(B:198)。" },
+  { cat:"gem", id:"gem_04_kashmir_sapphire", code:"GEM-04", zh:"克什米尔矢车菊切面蓝宝石", pattern:"asscher", col:[28,78,216], col2:[14,38,128], r:252, g:21, b:192, a:255, alpha:255, bump:1.45, desc:"深邃天鹅绒矢车菊蓝刚玉切面晶体(R:252, G:21, B:192)。" },
+  { cat:"gem", id:"gem_05_diamond_prism_crystal", code:"GEM-05", zh:"高色散光学棱镜水晶/钻石", pattern:"prism", col:[236,242,250], col2:[196,210,228], r:253, g:44, b:228, a:255, alpha:255, bump:1.55, desc:"超高折射率钻石级F0(G:44 => F0~17.2%！)，配合棱镜金字塔切面呈现极强锐利镜面闪耀。" },
+  { cat:"gem", id:"gem_06_cryo_luminescent_crystal", code:"GEM-06", zh:"冷冻荧光冰青自发光能量晶核", pattern:"emissive_vein", col:[52,168,212], col2:[195,252,255], r:244, g:22, b:220, a:215, alpha:255, bump:1.25, desc:"光影自发光晶体范本：晶体基底A:255不乱发光，内部能量裂隙精准写入LabPBR自发光(A:180..235)在暗处柔和辉光！" },
+
+  // 05 Institute Architecture I (Floors & Walls)
+  { cat:"arc1", id:"arc_01_white_glazed_lab_slab", code:"ARC-01", zh:"研究所 2×2 超白透亮釉面大板砖", pattern:"lab_slab", col:[241,243,246], col2:[198,204,210], r:232, g:13, g2:232, b:74, a:255, alpha:255, bump:0.7, desc:"V2白色透亮研究所主力地砖：洁净高反射冷白釉面大板(R:232/G:13)配2mm拉丝铝合金嵌缝压条(G:232)。" },
+  { cat:"arc1", id:"arc_02_icegray_esd_epoxy", code:"ARC-02", zh:"无尘室浅冰灰环氧防静电自流平", pattern:"esd_epoxy", col:[222,229,236], col2:[164,146,128], r:214, g:11, g2:234, b:14, a:255, alpha:255, bump:0.55, desc:"洁净实验室无缝环氧树脂地坪：柔镜面微橘皮质感(R:214)与阵列导静电紫铜微接地点(G:234)。" },
+  { cat:"arc1", id:"arc_03_satin_white_cleanroom_wall", code:"ARC-03", zh:"医疗级抗菌丝光纯白复合墙板", pattern:"wall_panel", col:[242,244,247], col2:[196,200,206], r:168, g:11, b:20, a:255, alpha:255, bump:0.85, desc:"柔和不刺眼的丝光氟碳白模块化洁净墙板(R:168/G:11)，带3mm精密建筑阴角分缝。" },
+  { cat:"arc1", id:"arc_04_sector_cobalt_trim_wall", code:"ARC-04", zh:"分区导视白墙板(嵌钴蓝阳极铝带)", pattern:"sector_wall", col:[241,243,246], col2:[30,92,206], r:168, r2:200, g:11, g2:255, b:16, a:255, alpha:255, bump:0.9, desc:"丝光白复合墙面内嵌拉丝钴蓝阳极氧化导视色带(G:255)与不锈钢细压线，空间导向清晰高级。" },
+  { cat:"arc1", id:"arc_05_microperf_acoustic_panel", code:"ARC-05", zh:"微孔吸音洁净白色铝扣板", pattern:"perf_panel", col:[238,240,244], col2:[58,62,68], r:164, r2:35, g:12, b:22, a:255, alpha:255, bump:1.35, desc:"洁净室吸音吊顶/墙裙：精密阵列吸音微孔自带深度AO阴影与孔内消光(R:35)，告别平面死白。" },
+  { cat:"arc1", id:"arc_06_white_quartz_terrazzo", code:"ARC-06", zh:"研究所大堂超白微晶石英水磨石", pattern:"terrazzo", col:[234,236,240], col2:[192,200,210], r:214, r2:244, g:12, g2:18, b:85, a:255, alpha:255, bump:0.6, desc:"挑高明亮门厅地坪：抛光白水泥基底镶嵌半透明白石英与冷灰大理石骨料(局部高光R:244 + 石英SSS)。" },
+
+  // 06 Institute Architecture II (Glass, Lighting & Composites)
+  { cat:"arc2", id:"arc_07_ultraclear_glass_pane", code:"ARC-07", zh:"超白高透钢化夹胶玻璃板", pattern:"glass_clear", col:[214,238,244], col2:[206,212,218], r:252, g:11, g2:232, b:0, a:255, alpha:68, bump:0.75, desc:"专为1×1×0.1m薄玻璃板设计！超低铁清透微冰蓝菲涅尔高反玻璃(Alpha:68, R:252, G:11)配极窄拉丝银铝边框。" },
+  { cat:"arc2", id:"arc_08_frosted_privacy_glass", code:"ARC-08", zh:"雾化酸洗磨砂隐私隔断玻璃板", pattern:"glass_frost", col:[235,242,247], col2:[208,214,220], r:156, r2:252, g:11, g2:232, b:185, a:255, alpha:178, bump:0.85, desc:"实验室半透乳白酸洗磨砂隔断玻璃板(Alpha:178, R:156, 柔焦透光B:185)，带双道高透水平观察条带。" },
+  { cat:"arc2", id:"arc_09_wiremesh_safety_glass", code:"ARC-09", zh:"防爆菱形钢丝网夹层观察窗玻璃", pattern:"glass_wire", col:[210,234,240], col2:[196,202,210], r:250, g:11, g2:230, b:0, a:255, alpha:80, bump:0.8, desc:"气闸门防爆观察窗：高透钢化玻璃内部封入45°精密不锈钢菱形防爆金属丝网(玻璃G:11 + 金属丝G:230不透明)。" },
+  { cat:"arc2", id:"arc_10_prismatic_5500k_led_panel", code:"ARC-10", zh:"研究所无影 5500K 微棱镜平板灯", pattern:"led_prism", col:[248,252,255], col2:[210,215,222], r:226, g:12, g2:232, b:110, a:228, alpha:255, bump:1.15, desc:"真实LabPBR自发光洁净室平板灯！微金字塔光学扩散棱镜法线 + 均匀5500K日光白自发光(A:228，铝外框A:255不发光)。" },
+  { cat:"arc2", id:"arc_11_stainless_threshold_plate", code:"ARC-11", zh:"实验室防滑一字凸筋不锈钢踏板", pattern:"steel_bars", col:[196,202,210], col2:[224,230,238], r:198, r2:220, g:230, b:0, a:255, alpha:255, bump:1.25, desc:"现代洁净气闸门槛检修踏板：干净明亮的316L拉丝不锈钢配精密一字微凸防滑亮筋(告别生锈老工厂铁板！)。" },
+  { cat:"arc2", id:"arc_12_3k_twill_carbon_clearcoat", code:"ARC-12", zh:"3K 斜纹碳纤维清漆复合护板", pattern:"carbon_twill", col:[34,36,42], col2:[62,66,74], r:228, g:15, b:0, a:255, alpha:255, bump:1.2, desc:"唯一精选复合护甲/精密仪器外壳材质：立体2×2斜纹3K碳纤编织法线 + 高光透明环氧树脂清漆层(R:228, G:15)。" }
+];
+
+const VIEW_MODES = [
+  { id: 0, label: "光影实机渲染 (Lit)" },
+  { id: 1, label: "主贴图 (Albedo)" },
+  { id: 2, label: "法线 (_n.RG)" },
+  { id: 3, label: "环境光遮蔽 (_n.B AO)" },
+  { id: 4, label: "光滑度 (_s.R)" },
+  { id: 5, label: "金属/F0 (_s.G)" },
+  { id: 6, label: "孔隙/SSS (_s.B)" },
+  { id: 7, label: "自发光 (_s.A)" }
+];
+
+// =============================================================================
+// 2. Seamless 256x256 Procedural LabPBR 1.3 Texture Generator (In-Browser)
+// =============================================================================
+const TEX_N = 256;
+function hash2(x, y, s) {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295.0;
+}
+function vnoise(u, v, freq, s) {
+  const x = u * freq, y = v * freq;
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const x0 = ((ix % freq) + freq) % freq, x1 = (x0 + 1) % freq;
+  const y0 = ((iy % freq) + freq) % freq, y1 = (y0 + 1) % freq;
+  const n00 = hash2(x0, y0, s), n10 = hash2(x1, y0, s);
+  const n01 = hash2(x0, y1, s), n11 = hash2(x1, y1, s);
+  return (n00 * (1 - sx) + n10 * sx) * (1 - sy) + (n01 * (1 - sx) + n11 * sx) * sy;
+}
+function fbm(u, v, f, oct, s) {
+  let sum = 0, amp = 0.5, norm = 0;
+  for (let i = 0; i < oct; i++) { sum += amp * vnoise(u, v, f, s + i * 71); norm += amp; amp *= 0.5; f *= 2; }
+  return sum / norm;
+}
+
+const texCache = new Map();
+
+function synthesizeLabPBR(mat, overrides = null) {
+  const N = TEX_N;
+  const alb = new Uint8Array(N * N * 4);
+  const nrm = new Uint8Array(N * N * 4);
+  const spc = new Uint8Array(N * N * 4);
+  const H = new Float32Array(N * N);
+
+  const rBase = overrides ? overrides.r : mat.r;
+  const gBase = overrides ? overrides.g : mat.g;
+  const bBase = overrides ? overrides.b : mat.b;
+  const aBase = overrides ? overrides.a : mat.a;
+
+  // Pre-seed periodic voronoi points for crackle / terrazzo / emissive_vein
+  const vPts = [];
+  const vCells = mat.pattern === "terrazzo" ? 28 : 18;
+  for (let k = 0; k < vCells; k++) {
+    vPts.push([hash2(k, 1, 77), hash2(k, 2, 91), hash2(k, 3, 113)]);
+  }
+
+  for (let y = 0; y < N; y++) {
+    const v = y / N;
+    for (let x = 0; x < N; x++) {
+      const u = x / N;
+      const idx = y * N + x;
+      const p4 = idx * 4;
+
+      const seam = Math.min(Math.min(u, 1 - u), Math.min(v, 1 - v));
+      const bevel = Math.min(1, seam / 0.026);
+      const n1 = fbm(u, v, 4, 3, 17);
+      const n2 = vnoise(u, v, 32, 53);
+      const brushH = 0.6 * vnoise(0.1, v, 112, 89) + 0.4 * vnoise(u, v, 8, 97);
+      const brushV = 0.6 * vnoise(u, 0.1, 112, 103) + 0.4 * vnoise(u, v, 8, 109);
+
+      let cr = mat.col[0], cg = mat.col[1], cb = mat.col[2], ca = mat.alpha;
+      let h = 0.8 * bevel + 0.06 * n1;
+      let sr = rBase + (n2 - 0.5) * 8;
+      let sg = gBase;
+      let sb = bBase;
+      let sa = 255;
+
+      switch (mat.pattern) {
+        case "seam_glaze": {
+          const line = (Math.abs(u - 0.5) < 0.008 || seam < 0.012) ? 1 : 0;
+          h = 0.88 * bevel - 0.16 * line + 0.04 * n1;
+          const d = (n1 - 0.5) * 8 - line * 28;
+          cr += d; cg += d; cb += d;
+          sr = rBase - line * 55 + (n2 - 0.5) * 6;
+          break;
+        }
+        case "inlay_circuit": {
+          const d1 = Math.abs(Math.sin((u + v) * Math.PI * 2));
+          const d2 = Math.min(Math.abs(u - 0.25), Math.abs(v - 0.75));
+          const m = (d1 < 0.036 || d2 < 0.013) ? 1 : 0;
+          h = 0.82 - 0.14 * m + 0.05 * n1;
+          if (m) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sg = mat.g2 || 255; sr = 224; sb = 0; }
+          break;
+        }
+        case "micro_bead": {
+          const bead = 0.5 * n2 + 0.5 * vnoise(u, v, 80, 131);
+          h = 0.8 * bevel + 0.2 * bead;
+          const d = (bead - 0.5) * 18;
+          cr += d; cg += d; cb += d;
+          sr = rBase + (bead - 0.5) * 16;
+          break;
+        }
+        case "hex_grid": {
+          const hx = (u * 14) % 1, hy = (v * 12) % 1;
+          const px = Math.abs(hx - 0.5), py = Math.abs(hy - 0.5);
+          const d = Math.max(px * 0.866 + py * 0.5, py);
+          const wall = Math.max(0, Math.min(1, (0.06 - Math.abs(d - 0.26)) / 0.06));
+          h = 0.72 + 0.22 * (1 - wall) + 0.05 * n2;
+          cr -= wall * 14; cg -= wall * 14; cb -= wall * 14;
+          sr = rBase - wall * 24 + (n2 - 0.5) * 8;
+          break;
+        }
+        case "crackle":
+        case "emissive_vein": {
+          let f1 = 9, f2 = 9, cid = 0;
+          for (let k = 0; k < vPts.length; k++) {
+            let du = Math.abs(u - vPts[k][0]), dv = Math.abs(v - vPts[k][1]);
+            if (du > 0.5) du = 1 - du;
+            if (dv > 0.5) dv = 1 - dv;
+            const d = Math.sqrt(du * du + dv * dv);
+            if (d < f1) { f2 = f1; f1 = d; cid = vPts[k][2]; } else if (d < f2) { f2 = d; }
+          }
+          const vein = Math.exp(-Math.pow((f2 - f1) / (mat.pattern === "crackle" ? 0.01 : 0.022), 2));
+          if (mat.pattern === "crackle") {
+            h = 0.88 - 0.14 * vein + 0.05 * n1;
+            cr = cr * (1 - 0.22 * vein) + (cid - 0.5) * 14;
+            cg = cg * (1 - 0.18 * vein) + (cid - 0.5) * 14;
+            cb = cb * (1 - 0.18 * vein) + (cid - 0.5) * 14;
+            sr = rBase - 30 * vein;
+          } else {
+            h = 0.58 + 0.25 * cid + 0.16 * vein;
+            cr = cr * (1 - vein) + mat.col2[0] * vein;
+            cg = cg * (1 - vein) + mat.col2[1] * vein;
+            cb = cb * (1 - vein) + mat.col2[2] * vein;
+            sa = vein > 0.22 ? Math.max(10, Math.min(250, Math.round(aBase * vein))) : 255;
+          }
+          break;
+        }
+        case "thermal_tile": {
+          const tx = Math.min((u * 2) % 1, 1 - ((u * 2) % 1));
+          const ty = Math.min((v * 2) % 1, 1 - ((v * 2) % 1));
+          const tb = Math.min(1, Math.min(tx, ty) / 0.04);
+          const pore = n2 > 0.72 ? (n2 - 0.72) * 2.5 : 0;
+          h = 0.78 * tb - 0.25 * pore + 0.14 * n1;
+          const d = (n1 - 0.5) * 16 - pore * 22 - (1 - tb) * 18;
+          cr += d; cg += d; cb += d;
+          sr = rBase - pore * 30 + (n2 - 0.5) * 18;
+          break;
+        }
+        case "mirror_bevel": {
+          h = 0.9 * bevel + 0.03 * n1;
+          const d = (n1 - 0.5) * 6 - (1 - bevel) * 14;
+          cr += d; cg += d * 0.8; cb += d * 0.5;
+          sr = rBase - (1 - bevel) * 18 + (n2 - 0.5) * 5;
+          break;
+        }
+        case "brush_h":
+        case "brush_v": {
+          const br = mat.pattern === "brush_h" ? brushH : brushV;
+          h = 0.78 * bevel + 0.20 * br;
+          const d = (br - 0.5) * 26;
+          cr += d; cg += d * 0.9; cb += d * 0.75;
+          sr = rBase + (br - 0.5) * 22;
+          break;
+        }
+        case "bullion": {
+          const rip = 0.5 + 0.5 * Math.sin((u * 2 + 0.25 * n1) * Math.PI * 2);
+          h = 0.65 + 0.2 * n1 + 0.12 * rip;
+          const d = (n1 - 0.5) * 24 + (rip - 0.5) * 10;
+          cr += d; cg += d * 0.8; cb += d * 0.45;
+          sr = rBase + (n2 - 0.5) * 20;
+          break;
+        }
+        case "guilloche": {
+          const w1 = Math.cos(u * Math.PI * 16 + 1.7 * Math.sin(v * Math.PI * 16));
+          const w2 = Math.cos(v * Math.PI * 16 + 1.7 * Math.sin(u * Math.PI * 16));
+          const gw = 0.5 + 0.25 * w1 + 0.25 * w2;
+          h = 0.55 + 0.4 * gw;
+          const d = (gw - 0.5) * 28;
+          cr += d * 0.75; cg += d * 0.65; cb += d * 0.55;
+          sr = rBase + (gw - 0.5) * 20;
+          break;
+        }
+        case "patina_relief": {
+          const rel = Math.max(0, Math.min(1, 0.5 * Math.cos(u * Math.PI * 8) * Math.cos(v * Math.PI * 8) + 0.5 + 0.2 * (n1 - 0.5)));
+          const wear = rel > 0.55 ? Math.min(1, (rel - 0.55) / 0.15) : 0;
+          h = 0.35 + 0.55 * rel + 0.08 * n2;
+          cr = cr * (1 - wear) + mat.col2[0] * wear;
+          cg = cg * (1 - wear) + mat.col2[1] * wear;
+          cb = cb * (1 - wear) + mat.col2[2] * wear;
+          sr = rBase * (1 - wear) + (mat.r2 || 196) * wear + (n2 - 0.5) * 10;
+          sg = wear > 0.45 ? (mat.g2 || 231) : gBase;
+          sb = wear > 0.45 ? 0 : bBase;
+          break;
+        }
+        case "pcb_gold": {
+          const tx = (u * 8) % 1, ty = (v * 8) % 1;
+          const r2 = (tx - 0.5) * (tx - 0.5) + (ty - 0.5) * (ty - 0.5);
+          const isGold = ((r2 < 0.046 && r2 >= 0.009) || (Math.abs(ty - 0.5) < 0.06 && tx > 0.5) || Math.abs(tx - 0.18) < 0.05) ? 1 : 0;
+          h = 0.64 + 0.24 * isGold - (r2 < 0.009 ? 0.4 : 0);
+          if (isGold) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sr = mat.r2 || 238; sg = mat.g2 || 231; }
+          break;
+        }
+        case "cobalt_cnc": {
+          const edge = seam < 0.018 ? 1 : 0;
+          const tp = 0.5 + 0.5 * Math.sin((u * 28 + v * 4) * Math.PI * 2);
+          h = 0.82 * bevel + 0.08 * tp + 0.08 * n2;
+          if (edge) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sg = mat.g2 || 232; sr = 226; }
+          else { const d = (n2 - 0.5) * 16; cr += d * 0.5; cg += d * 0.7; cb += d; }
+          break;
+        }
+        case "ti_heat": {
+          const band = 0.5 + 0.5 * Math.sin((v + 0.04 * n1) * Math.PI * 2);
+          h = 0.76 + 0.18 * n2 + 0.06 * brushH;
+          cr = 158 + 52 * Math.exp(-Math.pow(band - 0.42, 2) / 0.018) - 48 * Math.exp(-Math.pow(band - 0.82, 2) / 0.025) + (n2 - 0.5) * 14;
+          cg = 156 + 26 * Math.exp(-Math.pow(band - 0.40, 2) / 0.018) - 38 * Math.exp(-Math.pow(band - 0.66, 2) / 0.020) + (n2 - 0.5) * 14;
+          cb = 154 - 24 * Math.exp(-Math.pow(band - 0.38, 2) / 0.015) + 70 * Math.exp(-Math.pow(band - 0.78, 2) / 0.030) + (n2 - 0.5) * 14;
+          sr = rBase + band * 18 + (n2 - 0.5) * 10;
+          break;
+        }
+        case "gunmetal": {
+          const wear = Math.max(0, Math.min(1, (0.028 - seam) / 0.028)) * (0.45 + 0.55 * n2);
+          h = 0.78 * bevel + 0.18 * n2;
+          cr = (cr + (n1 - 0.5) * 12) * (1 - wear) + mat.col2[0] * wear;
+          cg = (cg + (n1 - 0.5) * 12) * (1 - wear) + mat.col2[1] * wear;
+          cb = (cb + (n1 - 0.5) * 12) * (1 - wear) + mat.col2[2] * wear;
+          sr = rBase * (1 - wear) + (mat.r2 || 216) * wear + (n1 - 0.5) * 18;
+          break;
+        }
+        case "lathe_rings": {
+          const dx = Math.min(Math.abs(u - 0.5), 1 - Math.abs(u - 0.5));
+          const dy = Math.min(Math.abs(v - 0.5), 1 - Math.abs(v - 0.5));
+          const rings = 0.5 + 0.5 * Math.sin(Math.sqrt(dx * dx + dy * dy) * Math.PI * 72 + 0.4 * n1);
+          h = 0.72 + 0.24 * rings;
+          const d = (rings - 0.5) * 24;
+          cr += d; cg += d * 0.7; cb += d * 0.55;
+          sr = rBase + (rings - 0.5) * 20;
+          break;
+        }
+        case "asscher": {
+          const ax = Math.abs(u - 0.5) * 2, ay = Math.abs(v - 0.5) * 2;
+          const oct = Math.max(Math.max(ax, ay), (ax + ay) * 0.7071);
+          const q = Math.floor(Math.min(0.999, oct) * 5) / 5;
+          h = 0.65 * (1 - q) + 0.35 * Math.max(0, 1 - oct);
+          const fb = (Math.floor(oct * 10) % 2 === 0) ? 1 : 0;
+          const l = 0.72 + 0.38 * (1 - oct) + 0.16 * (fb - 0.5);
+          cr *= l; cg *= l; cb *= l;
+          sr = rBase - fb * 5 + (n2 - 0.5) * 4;
+          break;
+        }
+        case "jade_cotton": {
+          const ax = Math.abs(u - 0.5) * 2, ay = Math.abs(v - 0.5) * 2;
+          const oct = Math.max(ax, ay);
+          const cot = Math.max(0, Math.min(1, (fbm(u, v, 6, 3, 211) - 0.42) * 2.5));
+          h = 0.72 * (1 - 0.35 * oct) + 0.18 * (1 - 0.3 * cot) + 0.06 * n2;
+          cr = cr * (1 - cot) + mat.col2[0] * cot;
+          cg = cg * (1 - cot) + mat.col2[1] * cot;
+          cb = cb * (1 - cot) + mat.col2[2] * cot;
+          sr = rBase - cot * 12 + (n2 - 0.5) * 6;
+          break;
+        }
+        case "prism": {
+          const du2 = Math.abs(((u * 2) % 1) - 0.5) * 2;
+          const dv2 = Math.abs(((v * 2) % 1) - 0.5) * 2;
+          h = 1 - 0.5 * (du2 + dv2) - 0.12 * Math.max(du2, dv2);
+          const disp = Math.sin((u - v) * Math.PI * 8) * 10;
+          cr = 226 + 22 * h + disp * 0.6;
+          cg = 230 + 22 * h;
+          cb = 236 + 20 * h - disp * 0.6;
+          sr = rBase - 6 * Math.max(du2, dv2);
+          break;
+        }
+        case "lab_slab": {
+          const strip = seam < 0.013 ? 1 : 0;
+          h = 0.88 - 0.14 * strip + 0.04 * n1;
+          if (strip) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sg = mat.g2 || 232; sr = 198; }
+          else { const d = (n1 - 0.5) * 8; cr += d; cg += d; cb += d; }
+          break;
+        }
+        case "esd_epoxy": {
+          const dx = ((u * 4) % 1) - 0.5, dy = ((v * 4) % 1) - 0.5;
+          const dot = (dx * dx + dy * dy < 0.0024) ? 1 : 0;
+          h = 0.82 + 0.1 * n2 - 0.06 * dot;
+          if (dot) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sg = mat.g2 || 234; sr = 194; }
+          break;
+        }
+        case "wall_panel": {
+          const j = (seam < 0.014 || Math.abs(v - 0.5) < 0.007) ? 1 : 0;
+          h = 0.86 - 0.24 * j + 0.05 * n2;
+          if (j) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sr = rBase - 50; }
+          break;
+        }
+        case "sector_wall": {
+          const st = Math.abs(v - 0.66) < 0.075 ? 1 : 0;
+          const tr = Math.abs(Math.abs(v - 0.66) - 0.083) < 0.01 ? 1 : 0;
+          h = 0.86 - 0.1 * st + 0.06 * tr + 0.04 * brushH * st;
+          if (tr) { cr = 204; cg = 210; cb = 218; sg = 230; sr = 212; }
+          else if (st) { const d = (brushH - 0.5) * 16; cr = mat.col2[0] + d; cg = mat.col2[1] + d; cb = mat.col2[2] + d; sg = mat.g2 || 255; sr = mat.r2 || 200; }
+          break;
+        }
+        case "perf_panel": {
+          const px = ((u * 22) % 1) - 0.5, py = ((v * 22) % 1) - 0.5;
+          const hole = (px * px + py * py < 0.065 && seam > 0.06) ? 1 : 0;
+          h = 0.86 - 0.65 * hole - (seam < 0.014 ? 0.16 : 0) + 0.04 * n2;
+          if (hole) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sr = mat.r2 || 35; }
+          break;
+        }
+        case "terrazzo": {
+          let f1 = 9, cid = 0;
+          for (let k = 0; k < vPts.length; k++) {
+            let du = Math.abs(u - vPts[k][0]), dv = Math.abs(v - vPts[k][1]);
+            if (du > 0.5) du = 1 - du;
+            if (dv > 0.5) dv = 1 - dv;
+            const d = Math.sqrt(du * du + dv * dv);
+            if (d < f1) { f1 = d; cid = vPts[k][2]; }
+          }
+          const chip = f1 < (0.02 + 0.02 * cid) ? 1 : 0;
+          h = 0.82 + 0.07 * chip + 0.04 * n2;
+          if (chip) {
+            if (cid > 0.52) { cr = 249; cg = 251; cb = 253; sr = mat.r2 || 244; sg = mat.g2 || 18; sb = 150; }
+            else { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sr = 228; }
+          }
+          break;
+        }
+        case "glass_clear":
+        case "glass_frost":
+        case "glass_wire": {
+          const fr = seam < 0.035 ? 1 : 0;
+          if (fr) {
+            cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; ca = 255; h = 0.95; sr = 202; sg = mat.g2 || 232; sb = 0;
+          } else if (mat.pattern === "glass_frost") {
+            const band = (Math.abs(v - 0.3) < 0.048 || Math.abs(v - 0.7) < 0.048) ? 1 : 0;
+            const fn = vnoise(u, v, 96, 313);
+            h = band ? 0.78 : 0.72 + 0.14 * fn;
+            ca = band ? 68 : mat.alpha;
+            sr = band ? (mat.r2 || 252) : rBase + (fn - 0.5) * 16;
+            sb = band ? 0 : bBase;
+          } else if (mat.pattern === "glass_wire") {
+            const w1 = Math.abs(((u + v) * 10) % 1 - 0.5), w2 = Math.abs(((u - v) * 10 + 10) % 1 - 0.5);
+            const wire = Math.min(w1, w2) < 0.036 ? 1 : 0;
+            h = 0.78 + 0.06 * wire;
+            if (wire) { cr = 194; cg = 200; cb = 208; ca = 255; sr = 212; sg = 230; }
+          } else {
+            h = 0.78 + 0.02 * Math.sin((u + v) * Math.PI * 2);
+          }
+          break;
+        }
+        case "led_prism": {
+          const fr = seam < 0.036 ? 1 : 0;
+          const lx = Math.abs(((u * 28) % 1) - 0.5) * 2, ly = Math.abs(((v * 28) % 1) - 0.5) * 2;
+          const pr = 1 - Math.max(lx, ly);
+          h = fr ? 0.94 : 0.6 + 0.28 * pr;
+          if (fr) { cr = mat.col2[0]; cg = mat.col2[1]; cb = mat.col2[2]; sr = 200; sg = 232; sa = 255; }
+          else { sa = aBase; sr = rBase - (1 - pr) * 12; }
+          break;
+        }
+        case "steel_bars": {
+          const rx = (u * 8) % 1, ry = (v * 16) % 1;
+          const bar = (rx > 0.2 && rx < 0.8 && ry > 0.28 && ry < 0.72 && seam > 0.04) ? 1 : 0;
+          h = 0.7 * bevel + 0.24 * bar + 0.08 * brushH;
+          const d = (brushH - 0.5) * 20 + bar * 20;
+          cr += d; cg += d; cb += d;
+          sr = (bar ? (mat.r2 || 220) : rBase) + (brushH - 0.5) * 14;
+          break;
+        }
+        case "carbon_twill": {
+          const cx = u * 32, cy = v * 32;
+          const ix = Math.floor(cx), iy = Math.floor(cy);
+          const fx = cx - ix, fy = cy - iy;
+          const warp = ((ix + iy) % 4) < 2;
+          const arch = warp ? Math.sin(fx * Math.PI) : Math.sin(fy * Math.PI);
+          h = 0.55 + 0.38 * arch + 0.04 * n2;
+          const c = (warp ? 40 : 28) + 26 * arch;
+          cr = c; cg = c + 2; cb = c + 5;
+          sr = (warp ? rBase + 5 : rBase - 8) + 8 * arch;
+          break;
+        }
+      }
+
+      if (overrides && overrides.a < 255 && mat.pattern !== "emissive_vein" && mat.pattern !== "led_prism") {
+        sa = overrides.a;
+      } else if (overrides && (mat.pattern === "emissive_vein" || mat.pattern === "led_prism") && sa < 255) {
+        sa = overrides.a;
+      }
+
+      H[idx] = h;
+      alb[p4] = Math.max(0, Math.min(255, Math.round(cr)));
+      alb[p4 + 1] = Math.max(0, Math.min(255, Math.round(cg)));
+      alb[p4 + 2] = Math.max(0, Math.min(255, Math.round(cb)));
+      alb[p4 + 3] = Math.max(0, Math.min(255, Math.round(ca)));
+
+      spc[p4] = Math.max(2, Math.min(254, Math.round(sr)));
+      spc[p4 + 1] = Math.max(0, Math.min(255, Math.round(sg)));
+      spc[p4 + 2] = Math.max(0, Math.min(255, Math.round(sb)));
+      spc[p4 + 3] = Math.max(1, Math.min(255, Math.round(sa)));
+    }
+  }
+
+  // Periodic Sobel / central-difference LabPBR 1.3 _n.png
+  let hMin = 1e9, hMax = -1e9;
+  for (let i = 0; i < N * N; i++) { if (H[i] < hMin) hMin = H[i]; if (H[i] > hMax) hMax = H[i]; }
+  const hSpan = Math.max(1e-5, hMax - hMin);
+
+  for (let y = 0; y < N; y++) {
+    const ym = (y - 1 + N) % N, yp = (y + 1) % N;
+    for (let x = 0; x < N; x++) {
+      const xm = (x - 1 + N) % N, xp = (x + 1) % N;
+      const idx = y * N + x, p4 = idx * 4;
+      const dhx = (H[y * N + xp] - H[y * N + xm]) * 0.5 * 14.0 * mat.bump;
+      const dhy = (H[yp * N + x] - H[ym * N + x]) * 0.5 * 14.0 * mat.bump;
+      let nx = -dhx, ny = -dhy, nz = 1.0;
+      const inv = 1.0 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+      nx *= inv; ny *= inv;
+
+      const avg = 0.25 * (H[ym * N + x] + H[yp * N + x] + H[y * N + xm] + H[y * N + xp]);
+      const cav = Math.max(0, (avg - H[idx]) * 4.2 + (1 - H[idx]) * 0.25);
+      const ao = Math.max(0.28, Math.min(1.0, 1.0 - cav * 0.35));
+
+      nrm[p4] = Math.max(0, Math.min(255, Math.round((nx * 0.5 + 0.5) * 255)));
+      nrm[p4 + 1] = Math.max(0, Math.min(255, Math.round((ny * 0.5 + 0.5) * 255)));
+      nrm[p4 + 2] = Math.round(ao * 255);
+      nrm[p4 + 3] = Math.max(1, Math.min(255, Math.round(1 + ((H[idx] - hMin) / hSpan) * 254)));
+    }
+  }
+  return { alb, nrm, spc };
+}
+
+// =============================================================================
+// 3. WebGL LabPBR 1.3 Physical Shader Engine & Mesh Builders
+// =============================================================================
+const glCanvas = document.getElementById("glCanvas");
+const gl = glCanvas.getContext("webgl", { antialias: true, alpha: false, premultipliedAlpha: false });
+
+const VS_SRC = `
+attribute vec3 aPos;
+attribute vec3 aNorm;
+attribute vec3 aTan;
+attribute vec2 aUV;
+
+uniform mat4 uProj;
+uniform mat4 uView;
+uniform mat4 uModel;
+
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec3 vTangent;
+varying vec2 vUV;
+
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  mat3 nm = mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz);
+  vNormal = normalize(nm * aNorm);
+  vTangent = normalize(nm * aTan);
+  vUV = aUV;
+  gl_Position = uProj * uView * wp;
+}
+`;
+
+const FS_SRC = `
+precision highp float;
+
+varying vec3 vWorldPos;
+varying vec3 vNormal;
+varying vec3 vTangent;
+varying vec2 vUV;
+
+uniform sampler2D uAlbedo;
+uniform sampler2D uNormal;
+uniform sampler2D uSpecular;
+
+uniform vec3 uCamPos;
+uniform vec3 uSunDir;
+uniform float uBumpScale;
+uniform int uEnvMode;
+uniform int uDebugMode;
+
+const float PI = 3.14159265359;
+
+vec3 srgbToLin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+vec3 linToSrgb(vec3 c) { return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)); }
+
+vec3 sampleEnv(vec3 dir, float rough, int env) {
+  float y = clamp(dir.y, -1.0, 1.0);
+  vec3 sky, hor, grd;
+  if (env == 1) { // Bright 5500K Research Institute Cleanroom
+    sky = vec3(1.35, 1.42, 1.52);
+    hor = vec3(1.05, 1.08, 1.12);
+    grd = vec3(0.62, 0.65, 0.70);
+  } else if (env == 2) { // Photon Sunset Golden Hour
+    sky = vec3(0.42, 0.58, 0.95);
+    hor = vec3(1.65, 0.92, 0.45);
+    grd = vec3(0.18, 0.14, 0.12);
+  } else if (env == 3) { // Night Cryo Chamber
+    sky = vec3(0.06, 0.11, 0.18);
+    hor = vec3(0.04, 0.08, 0.13);
+    grd = vec3(0.02, 0.03, 0.05);
+  } else { // Vault Studio HDRI
+    sky = vec3(0.95, 1.02, 1.15);
+    hor = vec3(0.32, 0.36, 0.42);
+    grd = vec3(0.08, 0.09, 0.12);
+  }
+  vec3 base = y >= 0.0 ? mix(hor, sky, pow(y, 0.65)) : mix(hor, grd, pow(-y, 0.75));
+  // Softbox studio strips in reflection
+  float strip1 = smoothstep(0.82 - rough * 0.35, 0.96, dot(dir, normalize(vec3(-0.45, 0.75, 0.48))));
+  float strip2 = smoothstep(0.86 - rough * 0.35, 0.98, dot(dir, normalize(vec3(0.68, 0.45, 0.55))));
+  float softboxBoost = (env == 3) ? 0.35 : 1.45;
+  return base + (strip1 * vec3(1.5, 1.48, 1.42) + strip2 * vec3(0.75, 0.85, 1.05)) * (1.0 - rough * 0.72) * softboxBoost;
+}
+
+vec3 evalLight(vec3 N, vec3 V, vec3 L, vec3 lightCol, vec3 albLin, vec3 F0, float rough, float isMetal, float sss) {
+  vec3 H = normalize(V + L);
+  float NoL = max(dot(N, L), 0.0);
+  float NoV = max(dot(N, V), 0.001);
+  float NoH = max(dot(N, H), 0.0);
+  float VoH = max(dot(V, H), 0.0);
+
+  float a = max(rough * rough, 0.002);
+  float a2 = a * a;
+  float denom = NoH * NoH * (a2 - 1.0) + 1.0;
+  float D = a2 / max(PI * denom * denom, 1e-5);
+  vec3 F = F0 + (vec3(1.0) - F0) * pow(1.0 - VoH, 5.0);
+  float k = ((rough + 1.0) * (rough + 1.0)) / 8.0;
+  float G = (NoV / (NoV * (1.0 - k) + k)) * (NoL / (NoL * (1.0 - k) + k));
+  vec3 spec = (D * F * G) / max(4.0 * NoV * max(NoL, 0.001), 1e-4);
+
+  vec3 kd = (vec3(1.0) - F) * (1.0 - isMetal);
+  vec3 diff = kd * albLin / PI;
+
+  // LabPBR Subsurface Scattering wrap + back-transmission glow
+  float wrap = clamp((dot(N, L) + 0.6) / 1.6, 0.0, 1.0);
+  float back = pow(clamp(dot(V, -L), 0.0, 1.0), 2.5) * 0.65;
+  vec3 sssCol = (1.0 - isMetal) * sss * albLin * (0.45 * wrap + 0.35 * back);
+
+  return (diff * NoL + spec * NoL + sssCol) * lightCol;
+}
+
+void main() {
+  vec4 albTex = texture2D(uAlbedo, vUV);
+  vec4 nrmTex = texture2D(uNormal, vUV);
+  vec4 spcTex = texture2D(uSpecular, vUV);
+
+  // Debug channel views
+  if (uDebugMode == 1) { gl_FragColor = vec4(albTex.rgb, 1.0); return; }
+  if (uDebugMode == 2) { gl_FragColor = vec4(nrmTex.rg, 1.0, 1.0); return; }
+  if (uDebugMode == 3) { gl_FragColor = vec4(vec3(nrmTex.b), 1.0); return; }
+  if (uDebugMode == 4) { gl_FragColor = vec4(vec3(spcTex.r), 1.0); return; }
+  if (uDebugMode == 5) {
+    float g255 = spcTex.g * 255.0;
+    vec3 mc = g255 >= 229.5 ? vec3(1.0, 0.78, 0.22) : vec3(spcTex.g * 3.5);
+    gl_FragColor = vec4(mc, 1.0); return;
+  }
+  if (uDebugMode == 6) {
+    float b255 = spcTex.b * 255.0;
+    vec3 bc = b255 >= 65.0 ? vec3(0.2, 0.92, 0.72) * ((b255 - 65.0) / 190.0) : vec3(0.35, 0.55, 1.0) * (b255 / 64.0);
+    gl_FragColor = vec4(bc, 1.0); return;
+  }
+  if (uDebugMode == 7) {
+    float a255 = spcTex.a * 255.0;
+    float em = a255 < 254.5 ? (a255 / 254.0) : 0.0;
+    gl_FragColor = vec4(albTex.rgb * em, 1.0); return;
+  }
+
+  // Decode LabPBR 1.3 _n.png
+  vec2 nxy = (nrmTex.rg * 2.0 - 1.0) * uBumpScale;
+  float nz = sqrt(max(1.0 - dot(nxy, nxy), 0.02));
+  vec3 N0 = normalize(vNormal);
+  vec3 T0 = normalize(vTangent - N0 * dot(N0, vTangent));
+  vec3 B0 = cross(N0, T0);
+  vec3 N = normalize(T0 * nxy.x + B0 * nxy.y + N0 * nz);
+  float ao = mix(1.0, nrmTex.b, 0.85);
+
+  // Decode LabPBR 1.3 _s.png
+  float smoothVal = spcTex.r;
+  float linRough = clamp(pow(1.0 - smoothVal, 2.0), 0.025, 1.0);
+  float gCode = floor(spcTex.g * 255.0 + 0.5);
+  float bCode = spcTex.b * 255.0;
+  float aCode = spcTex.a * 255.0;
+
+  float porosity = bCode < 64.5 ? (bCode / 64.0) : 0.0;
+  float sss = bCode >= 64.5 ? ((bCode - 65.0) / 190.0) : 0.0;
+  float emissive = aCode < 254.5 ? (aCode / 254.0) : 0.0;
+
+  vec3 albLin = srgbToLin(albTex.rgb) * (1.0 - porosity * 0.12);
+  float isMetal = gCode >= 229.5 ? 1.0 : 0.0;
+
+  // LabPBR 1.3 HCM Metal Presets & Dielectric F0
+  vec3 F0 = vec3(spcTex.g);
+  if (gCode >= 229.5) {
+    if (gCode < 230.5) F0 = mix(vec3(0.56, 0.57, 0.58), albLin, 0.45);       // 230 Iron/Steel
+    else if (gCode < 231.5) F0 = mix(vec3(1.00, 0.76, 0.33), albLin, 0.45);  // 231 Gold/Brass
+    else if (gCode < 232.5) F0 = mix(vec3(0.91, 0.92, 0.93), albLin, 0.40);  // 232 Aluminum
+    else if (gCode < 233.5) F0 = vec3(0.55, 0.56, 0.55);                     // 233 Chrome
+    else if (gCode < 234.5) F0 = mix(vec3(0.95, 0.64, 0.54), albLin, 0.45);  // 234 Copper
+    else F0 = albLin;                                                        // 235..255 Albedo-tinted metal
+  }
+
+  vec3 V = normalize(uCamPos - vWorldPos);
+  vec3 R = reflect(-V, N);
+
+  vec3 sunCol = vec3(2.45, 2.38, 2.28);
+  vec3 fillCol = vec3(0.65, 0.78, 0.98);
+  if (uEnvMode == 1) { sunCol = vec3(2.15, 2.18, 2.22); fillCol = vec3(1.05, 1.12, 1.20); }
+  else if (uEnvMode == 2) { sunCol = vec3(3.10, 1.95, 1.10); fillCol = vec3(0.45, 0.62, 0.95); }
+  else if (uEnvMode == 3) { sunCol = vec3(0.45, 0.68, 0.95); fillCol = vec3(0.15, 0.28, 0.45); }
+
+  vec3 L2 = normalize(vec3(-uSunDir.x, 0.35, -uSunDir.z));
+  vec3 color = evalLight(N, V, uSunDir, sunCol, albLin, F0, linRough, isMetal, sss)
+             + evalLight(N, V, L2, fillCol, albLin, F0, linRough, isMetal, sss);
+
+  // Split-sum environment IBL approx
+  float NoV = max(dot(N, V), 0.001);
+  vec3 F_env = F0 + (max(vec3(1.0 - linRough), F0) - F0) * pow(1.0 - NoV, 5.0);
+  vec3 envSpec = sampleEnv(R, linRough, uEnvMode) * F_env * ao;
+  vec3 envDiff = sampleEnv(N, 1.0, uEnvMode) * (1.0 - isMetal) * (vec3(1.0) - F_env) * albLin * 0.28 * ao;
+
+  color += envSpec + envDiff + albLin * emissive * 2.35;
+
+  // ACES Filmic Tonemapping
+  color = (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
+  vec3 outSrgb = linToSrgb(clamp(color, 0.0, 1.0));
+
+  // Fresnel boosts glass opacity at grazing angles!
+  float fresnelAlpha = clamp(albTex.a + (1.0 - albTex.a) * pow(1.0 - NoV, 3.2) * 0.85, 0.0, 1.0);
+  gl_FragColor = vec4(outSrgb, fresnelAlpha);
+}
+`;
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS_SRC));
+gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS_SRC));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const loc = {
+  aPos: gl.getAttribLocation(prog, "aPos"),
+  aNorm: gl.getAttribLocation(prog, "aNorm"),
+  aTan: gl.getAttribLocation(prog, "aTan"),
+  aUV: gl.getAttribLocation(prog, "aUV"),
+  uProj: gl.getUniformLocation(prog, "uProj"),
+  uView: gl.getUniformLocation(prog, "uView"),
+  uModel: gl.getUniformLocation(prog, "uModel"),
+  uAlbedo: gl.getUniformLocation(prog, "uAlbedo"),
+  uNormal: gl.getUniformLocation(prog, "uNormal"),
+  uSpecular: gl.getUniformLocation(prog, "uSpecular"),
+  uCamPos: gl.getUniformLocation(prog, "uCamPos"),
+  uSunDir: gl.getUniformLocation(prog, "uSunDir"),
+  uBumpScale: gl.getUniformLocation(prog, "uBumpScale"),
+  uEnvMode: gl.getUniformLocation(prog, "uEnvMode"),
+  uDebugMode: gl.getUniformLocation(prog, "uDebugMode")
+};
+
+// Geometry Builders (Sphere + Micro-Beveled Box + Voxel Cat + Thin Pane)
+function createSphereMesh(rad = 0.88, segU = 56, segV = 40, offsetX = 0) {
+  const pos = [], norm = [], tan = [], uv = [], idx = [];
+  for (let y = 0; y <= segV; y++) {
+    const v = y / segV;
+    const phi = v * Math.PI;
+    for (let x = 0; x <= segU; x++) {
+      const u = x / segU;
+      const theta = u * Math.PI * 2;
+      const nx = -Math.sin(phi) * Math.sin(theta);
+      const ny = Math.cos(phi);
+      const nz = -Math.sin(phi) * Math.cos(theta);
+      pos.push(nx * rad + offsetX, ny * rad, nz * rad);
+      norm.push(nx, ny, nz);
+      tan.push(-Math.cos(theta), 0, Math.sin(theta));
+      uv.push(u * 2.0, v * 1.0);
+    }
+  }
+  for (let y = 0; y < segV; y++) {
+    for (let x = 0; x < segU; x++) {
+      const a = y * (segU + 1) + x, b = a + segU + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  return uploadMesh(pos, norm, tan, uv, idx);
+}
+
+function appendRoundedBox(arrays, cx, cy, cz, sx, sy, sz, bev = 0.06, uvScale = 1.0) {
+  // Smooth micro-beveled superellipsoid/chamfered grid box (6 subdivided faces, 8x8 per face)
+  const N = 8;
+  const faces = [
+    { n:[0,0,1], u:[1,0,0], v:[0,1,0] },
+    { n:[0,0,-1], u:[-1,0,0], v:[0,1,0] },
+    { n:[1,0,0], u:[0,0,-1], v:[0,1,0] },
+    { n:[-1,0,0], u:[0,0,1], v:[0,1,0] },
+    { n:[0,1,0], u:[1,0,0], v:[0,0,-1] },
+    { n:[0,-1,0], u:[1,0,0], v:[0,0,1] }
+  ];
+  const hx = Math.max(0.01, sx * 0.5 - bev);
+  const hy = Math.max(0.01, sy * 0.5 - bev);
+  const hz = Math.max(0.01, sz * 0.5 - bev);
+
+  for (const f of faces) {
+    const base = arrays.pos.length / 3;
+    for (let iy = 0; iy <= N; iy++) {
+      const tv = iy / N, cv = tv * 2 - 1;
+      for (let ix = 0; ix <= N; ix++) {
+        const tu = ix / N, cu = tu * 2 - 1;
+        const rx = f.n[0] + cu * f.u[0] + cv * f.v[0];
+        const ry = f.n[1] + cu * f.u[1] + cv * f.v[1];
+        const rz = f.n[2] + cu * f.u[2] + cv * f.v[2];
+        // Clamp onto inner core box + normalize bevel offset!
+        const ixCore = Math.max(-hx, Math.min(hx, rx * sx * 0.55));
+        const iyCore = Math.max(-hy, Math.min(hy, ry * sy * 0.55));
+        const izCore = Math.max(-hz, Math.min(hz, rz * sz * 0.55));
+        let dx = rx * sx * 0.55 - ixCore;
+        let dy = ry * sy * 0.55 - iyCore;
+        let dz = rz * sz * 0.55 - izCore;
+        const dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+        dx /= dl; dy /= dl; dz /= dl;
+
+        arrays.pos.push(cx + ixCore + dx * bev, cy + iyCore + dy * bev, cz + izCore + dz * bev);
+        arrays.norm.push(dx, dy, dz);
+        arrays.tan.push(f.u[0], f.u[1], f.u[2]);
+        arrays.uv.push(tu * uvScale, (1 - tv) * uvScale);
+      }
+    }
+    for (let iy = 0; iy < N; iy++) {
+      for (let ix = 0; ix < N; ix++) {
+        const a = base + iy * (N + 1) + ix, b = a + N + 1;
+        arrays.idx.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    }
+  }
+}
+
+function uploadMesh(pos, norm, tan, uv, idx) {
+  const mk = (target, data, Type) => {
+    const b = gl.createBuffer();
+    gl.bindBuffer(target, b);
+    gl.bufferData(target, new Type(data), gl.STATIC_DRAW);
+    return b;
+  };
+  return {
+    pos: mk(gl.ARRAY_BUFFER, pos, Float32Array),
+    norm: mk(gl.ARRAY_BUFFER, norm, Float32Array),
+    tan: mk(gl.ARRAY_BUFFER, tan, Float32Array),
+    uv: mk(gl.ARRAY_BUFFER, uv, Float32Array),
+    idx: mk(gl.ELEMENT_ARRAY_BUFFER, idx, Uint16Array),
+    count: idx.length
+  };
+}
+
+const meshes = {
+  sphere: createSphereMesh(0.95, 56, 40, 0),
+  cube: (() => { const a = {pos:[],norm:[],tan:[],uv:[],idx:[]}; appendRoundedBox(a, 0,0,0, 1.38,1.38,1.38, 0.065, 1.0); return uploadMesh(a.pos,a.norm,a.tan,a.uv,a.idx); })(),
+  dualSphere: createSphereMesh(0.76, 48, 36, -0.92),
+  dualCube: (() => { const a = {pos:[],norm:[],tan:[],uv:[],idx:[]}; appendRoundedBox(a, 0.92,0,0, 1.18,1.18,1.18, 0.055, 1.0); return uploadMesh(a.pos,a.norm,a.tan,a.uv,a.idx); })(),
+  pane: (() => { const a = {pos:[],norm:[],tan:[],uv:[],idx:[]}; appendRoundedBox(a, 0,0,0, 1.65,1.65,0.16, 0.02, 1.0); return uploadMesh(a.pos,a.norm,a.tan,a.uv,a.idx); })(),
+  bgCheckerCube: (() => { const a = {pos:[],norm:[],tan:[],uv:[],idx:[]}; appendRoundedBox(a, 0,0,-0.95, 0.72,0.72,0.72, 0.04, 1.0); return uploadMesh(a.pos,a.norm,a.tan,a.uv,a.idx); })(),
+  cat: (() => {
+    const a = {pos:[],norm:[],tan:[],uv:[],idx:[]};
+    // Cubic Golden Cat Head + Twin Ears + Protruding Muzzle + Shoulders
+    appendRoundedBox(a, 0, 0.05, 0, 1.36, 1.10, 1.24, 0.045, 1.0);        // Head
+    appendRoundedBox(a, -0.46, 0.80, -0.18, 0.34, 0.44, 0.34, 0.03, 0.5); // Left Ear
+    appendRoundedBox(a, 0.46, 0.80, -0.18, 0.34, 0.44, 0.34, 0.03, 0.5);  // Right Ear
+    appendRoundedBox(a, 0, -0.22, 0.70, 0.76, 0.48, 0.32, 0.035, 0.6);    // Snout
+    appendRoundedBox(a, 0, -0.08, 0.86, 0.24, 0.18, 0.08, 0.015, 0.3);    // Nose tile
+    appendRoundedBox(a, 0, -0.85, -0.15, 0.96, 0.75, 1.05, 0.04, 0.8);    // Neck/Chest
+    return uploadMesh(a.pos,a.norm,a.tan,a.uv,a.idx);
+  })()
+};
+
+function createGLTex() {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return t;
+}
+const glTexAlb = createGLTex();
+const glTexNrm = createGLTex();
+const glTexSpc = createGLTex();
+
+function updateGLTex(tex, arr) {
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TEX_N, TEX_N, 0, gl.RGBA, gl.UNSIGNED_BYTE, arr);
+  gl.generateMipmap(gl.TEXTURE_2D);
+}
+
+// Matrix helpers
+function mat4Persp(fov, asp, zn, zf) {
+  const f = 1 / Math.tan(fov * 0.5), nf = 1 / (zn - zf);
+  return new Float32Array([f/asp,0,0,0, 0,f,0,0, 0,0,(zf+zn)*nf,-1, 0,0,2*zf*zn*nf,0]);
+}
+function mat4LookAt(ex, ey, ez) {
+  let zx = ex, zy = ey, zz = ez;
+  let zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+  let xx = zz, xy = 0, xz = -zx;
+  let xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xz /= xl;
+  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  return new Float32Array([
+    xx, yx, zx, 0,
+    xy, yy, zy, 0,
+    xz, yz, zz, 0,
+    -(xx*ex + xy*ey + xz*ez), -(yx*ex + yy*ey + yz*ez), -(zx*ex + zy*ey + zz*ez), 1
+  ]);
+}
+function mat4RotY(a) {
+  const c = Math.cos(a), s = Math.sin(a);
+  return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+}
+
+// =============================================================================
+// 4. UI State, Thumbnails, Sliders & PNG Exporter
+// =============================================================================
+let activeCat = "gld";
+let activeMat = MATERIALS.find(m => m.id === "gld_02_24k_satin_brushed_gold");
+let currentMaps = null;
+let debugMode = 0;
+let yaw = 0.45, pitch = 0.28, dist = 3.65, modelSpin = 0;
+
+function gLabel(g) {
+  if (g < 230) return `${g} (非金属 F0 ${(g/255*100).toFixed(1)}%)`;
+  const hcm = {230:"钢铁HCM", 231:"黄金HCM", 232:"铝HCM", 233:"铬HCM", 234:"紫铜HCM", 235:"铅HCM", 236:"铂HCM", 237:"银HCM"};
+  return `${g} (${hcm[g] || "主色金属F0"})`;
+}
+
+function drawThumb(canvasId, arr, ignoreAlpha = false) {
+  const c = document.getElementById(canvasId);
+  const ctx = c.getContext("2d");
+  const tmp = document.createElement("canvas");
+  tmp.width = TEX_N; tmp.height = TEX_N;
+  const tctx = tmp.getContext("2d");
+  const img = tctx.createImageData(TEX_N, TEX_N);
+  for (let i = 0; i < TEX_N * TEX_N * 4; i += 4) {
+    img.data[i] = arr[i];
+    img.data[i+1] = arr[i+1];
+    img.data[i+2] = arr[i+2];
+    img.data[i+3] = ignoreAlpha ? 255 : arr[i+3];
+  }
+  tctx.putImageData(img, 0, 0);
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.drawImage(tmp, 0, 0, 64, 64);
+}
+
+function refreshMaterial(useSliders = false) {
+  const ov = useSliders ? {
+    r: parseInt(document.getElementById("sliderR").value, 10),
+    g: parseInt(document.getElementById("sliderG").value, 10),
+    b: parseInt(document.getElementById("sliderB").value, 10),
+    a: parseInt(document.getElementById("sliderA").value, 10)
+  } : null;
+
+  if (!useSliders) {
+    document.getElementById("sliderR").value = activeMat.r;
+    document.getElementById("sliderG").value = activeMat.g;
+    document.getElementById("sliderB").value = activeMat.b;
+    document.getElementById("sliderA").value = activeMat.a;
+    // Auto switch to glass pane mesh & daylight env when selecting glass panes!
+    if (activeMat.alpha < 255) {
+      document.getElementById("meshSelect").value = "pane";
+      document.getElementById("envSelect").value = "1";
+    } else if (activeMat.cat === "arc1") {
+      document.getElementById("envSelect").value = "1";
+    }
+  }
+
+  const rV = parseInt(document.getElementById("sliderR").value, 10);
+  const gV = parseInt(document.getElementById("sliderG").value, 10);
+  const bV = parseInt(document.getElementById("sliderB").value, 10);
+  const aV = parseInt(document.getElementById("sliderA").value, 10);
+
+  document.getElementById("valR").textContent = `${rV} (粗糙 ${Math.pow(1 - rV/255, 2).toFixed(3)})`;
+  document.getElementById("valG").textContent = gLabel(gV);
+  document.getElementById("valB").textContent = bV >= 65 ? `${bV} (SSS ${Math.round((bV-65)/190*100)}%)` : `${bV} (孔隙 ${Math.round(bV/64*100)}%)`;
+  document.getElementById("valA").textContent = aV === 255 ? "255 (不发光)" : `${aV} (发光 ${Math.round(aV/254*100)}%)`;
+
+  currentMaps = synthesizeLabPBR(activeMat, ov);
+  updateGLTex(glTexAlb, currentMaps.alb);
+  updateGLTex(glTexNrm, currentMaps.nrm);
+  updateGLTex(glTexSpc, currentMaps.spc);
+
+  drawThumb("thumbAlb", currentMaps.alb, false);
+  drawThumb("thumbNrm", currentMaps.nrm, true);
+  drawThumb("thumbSpc", currentMaps.spc, true);
+
+  document.getElementById("hudTitle").textContent = `${activeMat.code} · ${activeMat.zh}`;
+  document.getElementById("infoName").textContent = `${activeMat.code} // ${activeMat.zh}`;
+  document.getElementById("infoId").textContent = `${activeMat.id}.png / _n.png / _s.png`;
+  document.getElementById("infoDesc").textContent = activeMat.desc;
+  document.getElementById("recipeBox").textContent =
+`File : ${activeMat.id}
+Albedo: RGB(${activeMat.col.join(",")}) Alpha:${activeMat.alpha}
+_s.R  : ${rV} (Smoothness)
+_s.G  : ${gLabel(gV)}
+_s.B  : ${bV} (${bV >= 65 ? "Subsurface SSS" : "Porosity"})
+_s.A  : ${aV} (${aV === 255 ? "No Emissive" : "LabPBR Emissive"})`;
+}
+
+function buildCategoryTabs() {
+  const wrap = document.getElementById("categoryTabs");
+  wrap.innerHTML = "";
+  for (const c of CATEGORIES) {
+    const btn = document.createElement("button");
+    const on = c.key === activeCat;
+    btn.className = `px-3 py-1.5 rounded-md font-medium transition border ${on ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent" : "bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85"}`;
+    btn.textContent = c.title;
+    btn.onclick = () => {
+      activeCat = c.key;
+      const first = MATERIALS.find(m => m.cat === activeCat);
+      if (first) activeMat = first;
+      buildCategoryTabs();
+      buildMaterialList();
+      refreshMaterial(false);
+    };
+    wrap.appendChild(btn);
+  }
+}
+
+function buildMaterialList() {
+  const list = document.getElementById("materialList");
+  list.innerHTML = "";
+  const items = MATERIALS.filter(m => m.cat === activeCat);
+  document.getElementById("catCountBadge").textContent = `${items.length} 款`;
+  for (const m of items) {
+    const btn = document.createElement("button");
+    const on = m.id === activeMat.id;
+    btn.className = `text-left p-2 rounded border transition flex items-center gap-2 min-w-0 ${on ? "border-[var(--primary)] bg-[var(--secondary)]" : "border-[var(--border)] bg-[var(--background)] hover:opacity-90"}`;
+    const sw = document.createElement("span");
+    sw.className = "w-5 h-5 rounded-full border border-black/20 shrink-0";
+    sw.style.background = `rgb(${m.col[0]},${m.col[1]},${m.col[2]})`;
+    const txt = document.createElement("div");
+    txt.className = "min-w-0";
+    txt.innerHTML = `<div class="text-xs font-semibold truncate">${m.code} · ${m.zh}</div><div class="text-xs text-[var(--muted-foreground)] font-mono truncate">R:${m.r} G:${m.g} B:${m.b}</div>`;
+    btn.appendChild(sw);
+    btn.appendChild(txt);
+    btn.onclick = () => {
+      activeMat = m;
+      buildMaterialList();
+      refreshMaterial(false);
+    };
+    list.appendChild(btn);
+  }
+}
+
+function buildViewModeBar() {
+  const bar = document.getElementById("viewModeBar");
+  bar.innerHTML = "";
+  for (const vm of VIEW_MODES) {
+    const b = document.createElement("button");
+    const on = vm.id === debugMode;
+    b.className = `px-2 py-1 rounded border transition ${on ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-medium" : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]"}`;
+    b.textContent = vm.label;
+    b.onclick = () => { debugMode = vm.id; buildViewModeBar(); };
+    bar.appendChild(b);
+  }
+}
+
+// Mouse / Touch Orbit & Wheel Zoom
+let dragging = false, lastX = 0, lastY = 0;
+glCanvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; glCanvas.setPointerCapture(e.pointerId); });
+glCanvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  yaw -= (e.clientX - lastX) * 0.01;
+  pitch = Math.max(-1.35, Math.min(1.35, pitch + (e.clientY - lastY) * 0.01));
+  lastX = e.clientX; lastY = e.clientY;
+});
+glCanvas.addEventListener("pointerup", () => { dragging = false; });
+glCanvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  dist = Math.max(1.85, Math.min(6.5, dist + e.deltaY * 0.0025));
+}, { passive: false });
+
+for (const sid of ["sliderR", "sliderG", "sliderB", "sliderA"]) {
+  document.getElementById(sid).addEventListener("input", () => refreshMaterial(true));
+}
+document.getElementById("sliderSun").addEventListener("input", e => {
+  document.getElementById("valSun").textContent = `${e.target.value}°`;
+});
+document.getElementById("btnResetParams").onclick = () => refreshMaterial(false);
+
+// Export 3 PNGs directly from browser memory
+function downloadRGBA(filename, arr) {
+  const c = document.createElement("canvas");
+  c.width = TEX_N; c.height = TEX_N;
+  const ctx = c.getContext("2d");
+  const img = ctx.createImageData(TEX_N, TEX_N);
+  img.data.set(arr);
+  ctx.putImageData(img, 0, 0);
+  const a = document.createElement("a");
+  a.download = filename;
+  a.href = c.toDataURL("image/png");
+  a.click();
+}
+document.getElementById("btnExportAll").onclick = () => {
+  if (!currentMaps) return;
+  downloadRGBA(`${activeMat.id}.png`, currentMaps.alb);
+  setTimeout(() => downloadRGBA(`${activeMat.id}_n.png`, currentMaps.nrm), 180);
+  setTimeout(() => downloadRGBA(`${activeMat.id}_s.png`, currentMaps.spc), 360);
+};
+
+// =============================================================================
+// 5. Render Loop
+// =============================================================================
+function drawMesh(m) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.pos);
+  gl.enableVertexAttribArray(loc.aPos);
+  gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.norm);
+  gl.enableVertexAttribArray(loc.aNorm);
+  gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 0, 0);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.tan);
+  gl.enableVertexAttribArray(loc.aTan);
+  gl.vertexAttribPointer(loc.aTan, 3, gl.FLOAT, false, 0, 0);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.uv);
+  gl.enableVertexAttribArray(loc.aUV);
+  gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 0, 0);
+
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idx);
+  gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+}
+
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) * 0.001);
+  lastT = now;
+  if (document.getElementById("chkSpin").checked && !dragging) modelSpin += dt * 0.35;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(glCanvas.clientWidth * dpr);
+  const h = Math.floor(glCanvas.clientHeight * dpr);
+  if (glCanvas.width !== w || glCanvas.height !== h) { glCanvas.width = w; glCanvas.height = h; }
+
+  gl.viewport(0, 0, w, h);
+  const env = parseInt(document.getElementById("envSelect").value, 10);
+  if (env === 1) gl.clearColor(0.87, 0.89, 0.92, 1.0);
+  else if (env === 2) gl.clearColor(0.16, 0.14, 0.16, 1.0);
+  else if (env === 3) gl.clearColor(0.04, 0.06, 0.09, 1.0);
+  else gl.clearColor(0.09, 0.11, 0.14, 1.0);
+
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+
+  const cx = dist * Math.cos(pitch) * Math.sin(yaw);
+  const cy = dist * Math.sin(pitch);
+  const cz = dist * Math.cos(pitch) * Math.cos(yaw);
+
+  gl.uniformMatrix4fv(loc.uProj, false, mat4Persp(0.72, w / Math.max(1, h), 0.1, 30.0));
+  gl.uniformMatrix4fv(loc.uView, false, mat4LookAt(cx, cy, cz));
+  gl.uniformMatrix4fv(loc.uModel, false, mat4RotY(modelSpin));
+  gl.uniform3f(loc.uCamPos, cx, cy, cz);
+
+  const sunRad = parseFloat(document.getElementById("sliderSun").value) * Math.PI / 180;
+  gl.uniform3f(loc.uSunDir, Math.cos(sunRad) * 0.72, 0.65, Math.sin(sunRad) * 0.72);
+  gl.uniform1f(loc.uBumpScale, parseFloat(document.getElementById("sliderBump").value) / 100.0);
+  gl.uniform1i(loc.uEnvMode, env);
+  gl.uniform1i(loc.uDebugMode, debugMode);
+
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glTexAlb); gl.uniform1i(loc.uAlbedo, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, glTexNrm); gl.uniform1i(loc.uNormal, 1);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, glTexSpc); gl.uniform1i(loc.uSpecular, 2);
+
+  const meshMode = document.getElementById("meshSelect").value;
+  if (meshMode === "pane" && activeMat.alpha < 255) {
+    // Draw solid background reference cube first so translucent glass refracts/transmits over it!
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    drawMesh(meshes.bgCheckerCube);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    drawMesh(meshes.pane);
+    gl.disable(gl.BLEND);
+  } else if (meshMode === "dual") {
+    gl.disable(gl.BLEND);
+    drawMesh(meshes.dualSphere);
+    drawMesh(meshes.dualCube);
+  } else {
+    if (activeMat.alpha < 255) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+    else gl.disable(gl.BLEND);
+    drawMesh(meshes[meshMode] || meshes.dualSphere);
+    gl.disable(gl.BLEND);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+buildCategoryTabs();
+buildMaterialList();
+buildViewModeBar();
+refreshMaterial(false);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
