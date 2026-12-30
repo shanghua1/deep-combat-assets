@@ -12,7 +12,7 @@
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
       <div>
         <h1 class="text-base sm:text-lg font-semibold tracking-tight">《深度作战 · Deep Combat》LabPBR 1.3 实时光影材质预览台</h1>
-        <p class="text-xs text-[var(--muted-foreground)]">原生 WebGL LabPBR 1.3 物理着色器 · 18 大系列 108 款无缝材质（含 60 款研究所建筑方块）· 支持多尺寸无损一键导出</p>
+        <p class="text-xs text-[var(--muted-foreground)]">原生 WebGL LabPBR 1.3 物理着色器 · 24 大系列 144 款无缝材质（含 96 款正八边形研究所建筑方块）· 支持多尺寸无损一键导出</p>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 text-xs">
         <select id="exportSizeSelect" class="bg-[var(--card)] border border-[var(--border)] rounded px-2 py-1.5 text-xs font-mono" title="导出贴图分辨率">
@@ -201,7 +201,13 @@ const CATEGORIES = [
   { key: "arc7", title: "15 建筑VII·吊顶风口与天窗 (6)" },
   { key: "arc8", title: "16 建筑VIII·外墙广场停机坪 (6)" },
   { key: "arc9", title: "17 建筑IX·地下反应翼金库 (6)" },
-  { key: "arc10", title: "18 建筑X·电梯柜门与百叶窗 (6)" }
+  { key: "arc10", title: "18 建筑X·电梯柜门与百叶窗 (6)" },
+  { key: "arc11", title: "19 八角XI·外墙腰线135°转角 (6)" },
+  { key: "arc12", title: "20 八角XII·高空连廊三角中庭 (6)" },
+  { key: "arc13", title: "21 八角XIII·传递窗气路设备墙 (6)" },
+  { key: "arc14", title: "22 八角XIV·实验台面光学平台 (6)" },
+  { key: "arc15", title: "23 八角XV·四楼中枢AI机房 (6)" },
+  { key: "arc16", title: "24 八角XVI·楼梯消防与3F4F屋顶 (6)" }
 ];
 
 const MATERIALS = [
@@ -342,7 +348,50 @@ const MATERIALS = [
   { cat:"arc10", id:"arc_57_magnetic_glass_whiteboard", code:"ARC-57", zh:"科研讨论室超白背漆磁性书写玻璃墙", pattern:"mirror_bevel", col:[247,249,252], col2:[204,209,216], r:248, g:13, b:55, a:255, alpha:255, bump:0.55, desc:"简报室书写白板墙：镜面级背漆超白钢化书写玻璃(R:248, G:13)配底部银铝马克笔槽边。" },
   { cat:"arc10", id:"arc_58_executive_microfiber_wall", code:"ARC-58", zh:"院长室浅米灰超纤软包嵌香槟金墙板", pattern:"lab_slab", col:[208,199,188], col2:[224,192,126], r:88, g:9, g2:231, b:48, a:255, alpha:255, bump:1.0, desc:"院长室/VIP接待室软装吸音墙：温暖浅米灰超纤皮硬包方块(R:88)镶嵌极细拉丝香槟金金属边条(G:231)。" },
   { cat:"arc10", id:"arc_59_icewhite_crystal_mosaic", code:"ARC-59", zh:"洗消淋浴间冰白微晶玻璃马赛克方砖", pattern:"hex_grid", col:[226,242,248], col2:[236,240,244], r:244, g:13, b:125, a:255, alpha:255, bump:1.05, desc:"洗消淋浴间与实验水槽背墙：晶莹透亮的冰白与浅冰蓝渐变水晶玻璃马赛克小方砖(R:244, SSS B:125)。" },
-  { cat:"arc10", id:"arc_60_doubleglazed_blind_window", code:"ARC-60", zh:"走廊双层中空内置百叶洁净窗玻璃板", pattern:"glass_frost", col:[234,240,245], col2:[206,212,218], r:250, r2:250, g:11, g2:232, b:80, a:255, alpha:196, bump:0.8, desc:"实验室走廊标准隔断薄玻璃板(1×1×0.1m)：双层高透钢化玻璃内封免落灰纯白水平微倾铝百叶条！" }
+  { cat:"arc10", id:"arc_60_doubleglazed_blind_window", code:"ARC-60", zh:"走廊双层中空内置百叶洁净窗玻璃板", pattern:"glass_frost", col:[234,240,245], col2:[206,212,218], r:250, r2:250, g:11, g2:232, b:80, a:255, alpha:196, bump:0.8, desc:"实验室走廊标准隔断薄玻璃板(1×1×0.1m)：双层高透钢化玻璃内封免落灰纯白水平微倾铝百叶条！" },
+
+  // 19-24 Above-Ground 3-Octagon Triangular Lab Expansion (ARC-61..96 -> 144 Total)
+  { cat:"arc11", id:"arc_61_octagon_white_spandrel", code:"ARC-61", zh:"正八边形楼层间白烤瓷铝边水平腰线块", pattern:"lab_slab", col:[243,245,248], col2:[204,209,216], r:236, g:14, g2:232, b:78, a:255, alpha:255, bump:0.85, desc:"区分1F/2F/3F/4F楼层线主力外墙块：高光白烤瓷幕墙带配上下阳极银铝滴水收边条(G:232)。" },
+  { cat:"arc11", id:"arc_62_octagon_135deg_mullion", code:"ARC-62", zh:"正八边形 135° 斜墙转角阳极铝龙骨柱", pattern:"brush_v", col:[196,200,208], col2:[136,142,150], r:202, g:232, b:0, a:255, alpha:255, bump:1.1, desc:"正八边形45°斜墙与正交墙转角收边柱：阳极银铝与钛灰双色竖向幕墙结构龙骨(G:232)。" },
+  { cat:"arc11", id:"arc_63_curtain_breathing_louver", code:"ARC-63", zh:"双层呼吸式玻璃幕墙层间换气百叶带", pattern:"steel_bars", col:[232,236,242], col2:[196,202,210], r:228, r2:198, g:13, b:20, a:255, alpha:255, bump:1.15, desc:"层间换气幕墙带：白釉背板内嵌精密微缝银铝新风换气百叶格栅。" },
+  { cat:"arc11", id:"arc_64_white_terracotta_baguette", code:"ARC-64", zh:"现代科研院所白釉陶棍遮阳格栅幕墙", pattern:"wood_slats", col:[240,242,245], col2:[78,84,92], r:234, r2:48, g:14, b:65, a:255, alpha:255, bump:1.35, desc:"现代高科技公建标志外墙：高光白釉陶土百叶防晒圆棍阵列(R:234, G:14)。" },
+  { cat:"arc11", id:"arc_65_rooftop_parapet_coping", code:"ARC-65", zh:"3F/4F 屋顶女儿墙 316L 不锈钢压顶块", pattern:"sector_wall", col:[239,241,245], col2:[206,212,218], r:172, r2:206, g:12, g2:230, b:18, a:255, alpha:255, bump:0.95, desc:"3F副楼与4F主楼屋顶女儿墙封顶块：外墙白板配顶部316L拉丝钢滴水压顶盖板(G:230)。" },
+  { cat:"arc11", id:"arc_66_canopy_silver_soffit", code:"ARC-66", zh:"一层挑高入口雨棚珠光银铝吊顶(嵌筒灯)", pattern:"esd_epoxy", col:[218,221,226], col2:[248,252,255], r:192, g:232, g2:12, b:0, a:226, alpha:255, bump:0.9, desc:"一层门厅雨棚与连廊底板：珠光阳极银铝板(G:232)配十字细缝与嵌入式发光筒灯。" },
+
+  { cat:"arc12", id:"arc_67_skybridge_white_steel_truss", code:"ARC-67", zh:"高空连廊外侧氟碳白钢结构斜桁架覆面板", pattern:"inlay_circuit", col:[236,239,244], col2:[202,208,216], r:176, g:13, g2:230, b:14, a:255, alpha:255, bump:1.1, desc:"连接三座八角楼的高空连廊外侧结构块：氟碳白X型钢桁架浮雕配不锈钢销轴盖。" },
+  { cat:"arc12", id:"arc_68_skybridge_expansion_joint", code:"ARC-68", zh:"连廊与八角楼交接处抗震铝合金伸缩缝砖", pattern:"sector_wall", col:[240,242,246], col2:[196,202,210], r:232, r2:202, g:13, g2:232, b:45, a:255, alpha:255, bump:1.05, desc:"连廊两端交接处真实细节：超白走廊瓷砖嵌多肋阳极铝与橡胶抗震伸缩缝盖板(G:232)。" },
+  { cat:"arc12", id:"arc_69_skybridge_balustrade_glass", code:"ARC-69", zh:"高空连廊拉丝钢顶扶手无框玻璃护栏板", pattern:"glass_clear", col:[212,236,242], col2:[206,212,218], r:252, g:11, g2:230, b:0, a:255, alpha:58, bump:0.8, desc:"1.1m高空连廊/中庭护栏薄玻璃板：顶部316L拉丝不锈钢圆扶手管(G:230)配超白高透夹胶玻璃(Alpha:58)。" },
+  { cat:"arc12", id:"arc_70_courtyard_washed_quartz_paver", code:"ARC-70", zh:"中心三角庭院白银石英水洗石透水铺装", pattern:"terrazzo", col:[212,215,220], col2:[238,240,245], r:178, r2:214, g:15, g2:18, b:36, a:255, alpha:255, bump:1.2, desc:"三塔中心三角庭院步道：清澈树脂胶结白银天然圆润石英砾石颗粒(透水孔隙B:36)。" },
+  { cat:"arc12", id:"arc_71_watercourt_glazed_basalt", code:"ARC-71", zh:"三角中庭镜面浅水池底黑曜青釉石砖", pattern:"seam_glaze", col:[26,36,48], col2:[18,24,32], r:248, g:15, b:10, a:255, alpha:255, bump:0.65, desc:"中心三角水景池底砖：R:248极高光湿润深青黑釉面，在光影下完美映出三座白色八角楼倒影！" },
+  { cat:"arc12", id:"arc_72_precast_terrazzo_bench", code:"ARC-72", zh:"中庭景观预制暖白磨石花坛与坐凳方块", pattern:"terrazzo", col:[236,235,231], col2:[212,210,204], r:168, r2:204, g:13, g2:16, b:30, a:255, alpha:255, bump:0.85, desc:"三角中庭树池与户外休息坐凳：温润预制暖白大理石骨料水磨石混凝土。" },
+
+  { cat:"arc13", id:"arc_73_lab_gas_manifold_wall", code:"ARC-73", zh:"实验室高纯特气汇流排与压力表嵌入墙", pattern:"sector_wall", col:[241,243,246], col2:[196,202,210], r:168, r2:206, g:12, g2:230, b:12, a:255, alpha:255, bump:1.15, desc:"免建模贴墙即成专业实验室：白墙内凹316L拉丝钢气路面板配氧蓝/氮黑/氩银阀门与玻璃压力表盘！" },
+  { cat:"arc13", id:"arc_74_cleanroom_passbox_wall", code:"ARC-74", zh:"无菌室 316L 不锈钢互锁传递窗(Pass-Box)", pattern:"lab_slab", col:[241,243,246], col2:[202,208,215], r:208, g:12, g2:230, b:14, a:228, alpha:255, bump:1.05, desc:"走廊与洁净室隔墙必备：平齐镶嵌316L不锈钢互锁传递窗门框、观察玻璃与绿色互锁指示灯！" },
+  { cat:"arc13", id:"arc_75_emergency_eyewash_wall", code:"ARC-75", zh:"生化室嵌入式紧急冲淋洗眼器绿十字墙", pattern:"exit_sign", col:[241,243,246], col2:[28,176,102], r:174, g:13, g2:230, b:16, a:195, alpha:255, bump:1.1, desc:"生化实验室门口安全标配：微光翠绿白十字急救牌(A:195)与内凹不锈钢洗眼盆龛。" },
+  { cat:"arc13", id:"arc_76_fumehood_baffle_wall", code:"ARC-76", zh:"化学通风橱耐强酸三段导流抽风背板墙", pattern:"steel_bars", col:[240,242,245], col2:[52,56,62], r:192, r2:38, g:13, b:28, a:255, alpha:255, bump:1.2, desc:"实验台后方一贴即成通风橱内壁：耐强酸纯白导流背板配三段水平负压抽风狭缝。" },
+  { cat:"arc13", id:"arc_77_builtin_reagent_fridge_wall", code:"ARC-77", zh:"嵌入式 +4°C 防雾玻璃门试剂冷藏柜墙", pattern:"oled_hud", col:[164,194,212], col2:[216,244,255], r:246, g:12, g2:230, b:40, a:216, alpha:255, bump:0.95, desc:"竖叠两格即成齐墙嵌入式试剂冷柜：316L拉丝钢外框配防雾玻璃门与内部冷白发光层架灯！" },
+  { cat:"arc13", id:"arc_78_pressure_oled_rfid_wall", code:"ARC-78", zh:"洁净室门旁微压差 OLED 数显与刷卡墙", pattern:"oled_hud", col:[241,243,246], col2:[112,236,255], r:172, g:12, g2:12, b:16, a:224, alpha:255, bump:0.85, desc:"每间八角实验室门旁点睛块：白墙内嵌黑晶玻璃微压差数显屏(+15 Pa)与冰青RFID刷卡环！" },
+
+  { cat:"arc14", id:"arc_79_trespa_black_lab_worktop", code:"ARC-79", zh:"黑色实芯理化板(Trespa)耐强酸实验台面", pattern:"mirror_bevel", col:[32,34,38], col2:[92,84,74], r:158, g:13, b:12, a:255, alpha:255, bump:0.65, desc:"全球真实生化实验室最经典黑台面：R:158丝滑微哑耐强酸实芯理化板，配白底柜对比极高级！" },
+  { cat:"arc14", id:"arc_80_glacier_blue_epoxy_worktop", code:"ARC-80", zh:"浅冰蓝浇铸环氧树脂防溢实验台面块", pattern:"seam_glaze", col:[198,216,228], col2:[210,226,236], r:208, g:13, b:54, a:255, alpha:255, bump:0.7, desc:"分析化学与精密天平台面：清爽浅冰蓝浇铸环氧树脂(R:208, G:13)配防溢止水微凸沿。" },
+  { cat:"arc14", id:"arc_81_ceramic_labsink_block", code:"ARC-81", zh:"一体成型纯白耐酸陶瓷实验水槽与滤网", pattern:"wall_panel", col:[242,244,248], col2:[196,202,210], r:236, g:14, b:60, a:255, alpha:255, bump:1.25, desc:"实验台尽头直接放一块即成水槽：超厚白瓷水盆凹腔配316L不锈钢排水滤网环。" },
+  { cat:"arc14", id:"arc_82_bench_power_data_raceway", code:"ARC-82", zh:"实验台上方阳极铝电源插座与网口线槽墙", pattern:"sector_wall", col:[241,243,246], col2:[204,209,216], r:174, r2:202, g:12, g2:232, b:16, a:255, alpha:255, bump:1.1, desc:"实验台背墙细节神器：横向贯通阳极银铝电气线槽(G:232)配防溅五孔插座与蓝/琥珀科研网口。" },
+  { cat:"arc14", id:"arc_83_biosafety_316l_laminar_deck", code:"ARC-83", zh:"无菌生物安全柜 316L 不锈钢负压台面", pattern:"brush_h", col:[204,208,214], col2:[48,52,58], r:212, g:230, b:0, a:255, alpha:255, bump:1.1, desc:"生物安全操作台面：镜面拉丝316L无菌不锈钢(G:230)配前后沿负压风幕吸风栅孔。" },
+  { cat:"arc14", id:"arc_84_optical_laser_breadboard", code:"ARC-84", zh:"激光物理室 M6 阵列螺纹孔不锈钢光学台", pattern:"perf_panel", col:[192,196,204], col2:[46,50,56], r:208, r2:36, g:230, b:0, a:255, alpha:255, bump:1.2, desc:"光学/激光八角实验室灵魂台面：精磨导磁不锈钢平面(G:230)满布16×16精密M6螺纹安装孔阵！" },
+
+  { cat:"arc15", id:"arc_85_ai_server_rack_mesh_door", code:"ARC-85", zh:"四楼中枢黑铝网孔 AI 服务器机柜(冰青灯)", pattern:"oled_hud", col:[38,42,50], col2:[96,232,255], r:176, g:230, g2:230, b:0, a:226, alpha:255, bump:1.25, desc:"四楼核心机房叠摆即成AI超算阵列：黑阳极六角网孔门(G:230)配竖向冰青呼吸状态灯条(A:226)！" },
+  { cat:"arc15", id:"arc_86_fiber_patch_smoked_rack", code:"ARC-86", zh:"烟熏玻璃门光纤交换机柜(翠绿琥珀灯阵)", pattern:"oled_hud", col:[26,30,38], col2:[56,246,158], r:246, g:13, g2:230, b:0, a:224, alpha:255, bump:0.8, desc:"高反烟熏钢化玻璃柜门(R:246)透出内部刀片交换机整齐闪烁的翠绿与琥珀光纤指示灯阵！" },
+  { cat:"arc15", id:"arc_87_command_navy_acoustic_wall", code:"ARC-87", zh:"四楼指挥大厅深海蓝吸音软包嵌银铝墙", pattern:"lab_slab", col:[28,48,88], col2:[196,202,210], r:64, g:9, g2:232, b:52, a:255, alpha:255, bump:1.0, desc:"四楼核心指挥厅吸音墙：AS深海蓝经纬编织吸音织物(R:64, B:52)配极细拉丝银铝嵌缝。" },
+  { cat:"arc15", id:"arc_88_command_videowall_screen", code:"ARC-88", zh:"四楼指挥室极窄边无缝监控遥测大屏墙", pattern:"oled_hud", col:[14,20,30], col2:[148,232,255], r:248, g:13, g2:13, b:0, a:226, alpha:255, bump:0.55, desc:"拼成3×2即成指挥中心巨幕墙：1mm极窄缝高反OLED黑晶屏浮现冰青科研波形与全球遥测网格！" },
+  { cat:"arc15", id:"arc_89_pale_oak_herringbone_floor", code:"ARC-89", zh:"四楼行政高管区北欧暖白橡木人字拼地板", pattern:"carbon_twill", col:[214,192,158], col2:[192,170,136], r:182, g:12, b:26, a:255, alpha:255, bump:0.85, desc:"四楼院长/行政观景层专属温润地面：北欧浅白橡木人字拼木地板配丝缎木蜡清漆(R:182)。" },
+  { cat:"arc15", id:"arc_90_panoramic_antiglare_glass", code:"ARC-90", zh:"四楼八角观景廊香槟银防眩光全景玻璃板", pattern:"glass_clear", col:[198,226,242], col2:[206,204,198], r:252, g:10, g2:255, b:0, a:255, alpha:60, bump:0.75, desc:"四楼八面环绕全景落地玻璃板(Alpha:60)：防眩增透微蓝玻璃(G:10低反眩)配香槟银极窄结构边。" },
+
+  { cat:"arc16", id:"arc_91_stairwell_quartz_epoxy_floor", code:"ARC-91", zh:"疏散楼梯间珍珠灰石英砂防滑环氧地坪", pattern:"micro_bead", col:[188,191,196], col2:[236,239,244], r:146, g:12, b:18, a:255, alpha:255, bump:0.95, desc:"八角塔楼疏散楼梯间平台地面：耐磨珍珠灰播撒石英砂防滑环氧地坪(R:146)。" },
+  { cat:"arc16", id:"arc_92_fire_hydrant_cabinet_wall", code:"ARC-92", zh:"走廊嵌入式拉丝不锈钢消火栓暗门墙块", pattern:"lab_slab", col:[241,243,246], col2:[204,209,216], r:196, g:12, g2:230, b:16, a:255, alpha:255, bump:0.95, desc:"走廊与楼梯间拐角真实感神器：丝光白墙平齐内嵌316L拉丝钢消火栓暗门、观察槽与绯红安全带。" },
+  { cat:"arc16", id:"arc_93_electrical_breaker_wall", code:"ARC-93", zh:"洁净区平齐嵌入式冷灰强弱电配电箱门墙", pattern:"esd_epoxy", col:[226,230,236], col2:[48,244,128], r:166, g:12, g2:230, b:16, a:226, alpha:255, bump:0.9, desc:"设备走廊强弱电间细节：白墙平齐嵌入冷灰静电喷涂配电箱金属门、平面锁扣与绿色运行指示灯。" },
+  { cat:"arc16", id:"arc_94_rooftop_tpo_membrane", code:"ARC-94", zh:"3F/4F 八角平屋顶高反射浅灰 TPO 防水层", pattern:"wall_panel", col:[224,227,232], col2:[234,237,242], r:144, g:12, b:22, a:255, alpha:255, bump:0.8, desc:"两栋3F副楼与4F主楼平屋顶真实铺装：现代公建高反射浅冷灰TPO热风焊接防水卷材(告别原版石头屋顶！)。" },
+  { cat:"arc16", id:"arc_95_rooftop_aluminum_catwalk", code:"ARC-95", zh:"3F/4F 屋顶防滑齿纹阳极铝检修步道格栅", pattern:"steel_bars", col:[198,202,210], col2:[46,50,56], r:196, r2:36, g:232, b:0, a:255, alpha:255, bump:1.35, desc:"屋顶空调与光伏阵列检修步道：阳极银铝防滑锯齿格栅条(G:232)配下层深阴影镂空AO。" },
+  { cat:"arc16", id:"arc_96_rooftop_solar_pv_panel", code:"ARC-96", zh:"3F 副楼屋顶深宝蓝单晶硅太阳能光伏板", pattern:"hex_grid", col:[20,42,116], col2:[206,214,224], r:246, g:16, b:0, a:255, alpha:255, bump:0.8, desc:"铺在两栋3F八角副楼屋顶的颜值杀器：减反钢化玻璃下深宝蓝单晶硅电池片(R:246)与纯银汇流微栅线！" }
 ];
 
 const VIEW_MODES = [
